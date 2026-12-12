@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "@/components/account/account-provider";
+import { useUnreadCount } from "@/components/messages/use-unread-count";
 
 type Item = { label: string; href: string; icon: LucideIcon };
 
@@ -55,6 +56,7 @@ export function HostMobileNav() {
 
 function BottomBar({ items }: { items: Item[] }) {
   const pathname = usePathname();
+  const unread = useUnreadCount();
 
   return (
     <nav
@@ -66,8 +68,14 @@ function BottomBar({ items }: { items: Item[] }) {
           key={label}
           href={href}
           aria-current={pathname === href ? "page" : undefined}
-          className="group flex w-[54px] flex-col items-center gap-1 text-[10px] leading-3 text-muted aria-[current]:font-medium aria-[current]:text-brand-dark"
+          className="group relative flex w-[54px] flex-col items-center gap-1 text-[10px] leading-3 text-muted aria-[current]:font-medium aria-[current]:text-brand-dark"
         >
+          {label === "Messages" && unread > 0 && (
+            <span className="absolute -top-1 left-7 rounded-full bg-brand px-1.5 py-0.5 font-medium text-white">
+              {unread}
+              <span className="sr-only"> unread</span>
+            </span>
+          )}
           <Icon
             size={24}
             strokeWidth={1.5}

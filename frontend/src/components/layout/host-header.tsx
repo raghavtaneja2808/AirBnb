@@ -4,6 +4,7 @@ import { CircleHelp, CircleUserRound, HousePlus, ScrollText } from "lucide-react
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "@/components/account/account-provider";
+import { useUnreadCount } from "@/components/messages/use-unread-count";
 import { Avatar } from "@/components/ui/avatar";
 import { Logo } from "./logo";
 import { Menu, MENU_ITEM, MenuLine } from "./menu";
@@ -19,6 +20,7 @@ const TABS = [
 export function HostHeader() {
   const pathname = usePathname();
   const { user } = useAccount();
+  const unread = useUnreadCount();
 
   /** A home's editor is part of the Listings tab. "Today" only matches its own page. */
   function isCurrent(href: string) {
@@ -39,6 +41,12 @@ export function HostHeader() {
               className="relative rounded-full px-3 py-2.5 font-medium text-muted after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full hover:bg-surface hover:text-ink aria-[current]:text-ink aria-[current]:after:bg-ink"
             >
               {label}
+              {label === "Messages" && unread > 0 && (
+                <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-medium text-white">
+                  {unread}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
             </Link>
           ))}
         </nav>

@@ -40,11 +40,11 @@ export default async function SearchPage({ searchParams }: Props) {
     const params = toParams(search);
     addFilters(params, filters);
     if (target > 1) params.set("page", String(target));
-    return `/s?${params}`;
+    return searchPath(params);
   }
 
   // The same search without any filters, offered when nothing matches.
-  const withoutFilters = countFilters(filters) > 0 ? `/s?${toParams(search)}` : null;
+  const withoutFilters = countFilters(filters) > 0 ? searchPath(toParams(search)) : null;
 
   return (
     <div className="page-x pt-6">
@@ -75,4 +75,10 @@ function readPage(text: string | null): number {
   const page = Number(text);
   if (!Number.isInteger(page) || page < 1 || page > 1000) return 1;
   return page;
+}
+
+/** The search page's address, without a stray "?" when nothing was chosen. */
+function searchPath(params: URLSearchParams) {
+  const text = params.toString();
+  return text ? `/s?${text}` : "/s";
 }
