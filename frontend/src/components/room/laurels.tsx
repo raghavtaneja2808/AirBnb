@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-/** Puts its content between two golden laurels. The right one is the left one, mirrored. */
+/** Puts its content between two dark silver laurels. The right one is the left one, mirrored. */
 export function Laurels({ className, children }: { className: string; children: ReactNode }) {
   const laurel = {
     src: "/icons/laurel.webp",
