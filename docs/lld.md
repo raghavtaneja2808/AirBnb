@@ -45,6 +45,10 @@ Interactive docs are at `/api/docs`. Money is in paise, and stay dates look like
 | `GET /api/bookings`, `GET /api/bookings/{id}` | My Trips, and one trip | Yes |
 | `POST /api/bookings/{id}/cancel` | Cancel before check-in day | Yes |
 | `GET /api/wishlist`, `PUT` and `DELETE /api/wishlist/{listing_id}` | Saved homes; save one, or take the heart away | Yes |
+| `POST /api/conversations` | Open my conversation with the host of a home, or get it back | Yes |
+| `GET /api/conversations` | My inbox, as guest and as host, with unread counts | Yes |
+| `GET`, `POST /api/conversations/{id}/messages` | Read a conversation (this marks it read), and send a message | Yes |
+| `WebSocket /api/ws` | New messages, pushed live | Yes |
 | `GET`, `POST /api/host/listings` | My homes, and add one | Yes |
 | `GET`, `PUT`, `DELETE /api/host/listings/{id}` | Read, change or remove my home | Yes |
 | `GET /api/host/reservations` | Bookings of my homes | Yes |
@@ -145,6 +149,30 @@ Each heart is one row in `wishlist_items`. A home that its host hid or removed s
 
 In the browser, one TanStack Query entry holds the saved homes and every heart reads from it, so a page with 50 cards asks the server once. The heart turns red immediately. If the server refuses, it turns back and a message appears. A visitor who isn't logged in gets the login pop-up.
 
+## Messages
+
+A guest starts a conversation from a home's page or from a trip. There is one conversation per guest per home, and the host sees it after the first message.
+
+1. **Sending** is a normal `POST`, so the checks and errors work as everywhere else.
+2. **Receiving** is live. Each logged-in tab opens one WebSocket to `/api/ws`. It goes through the same `/api/*` forwarding as every other request, and the login cookie is checked when it opens.
+3. **The hub** (`chat_hub.py`) is a dictionary in the API's memory: user id to that user's open sockets. After a message is saved, the hub sends it to every open tab of both people. This works because the API runs as one process.
+4. **The website** adds the new message to the open conversation and refreshes the inbox. On another page it shows a "New message" pop-up message.
+5. **If the connection drops**, the browser tries again after 1, 2, 4 and up to 30 seconds, then reloads the inbox so nothing is missed.
+
+Unread counts compare message ids with the last id each side has seen. Opening a conversation moves that mark forward.
+
+### Hiding contact details
+
+Until the guest has a booking of that home that isn't cancelled, phone numbers and email addresses are replaced before the message is saved, for example with "(phone number hidden)". The original text is never stored, and the sender sees a short notice. This is what Airbnb does, so that people keep talking on the site until a booking exists.
+
+One function in `services/contact_filter.py` does it:
+
+- **Phone numbers:** 10 or more digits in a row, even split by spaces, dots, dashes or brackets, or written as words ("nine eight seven").
+- **Emails:** `name@site.com`, and also "name (at) site (dot) com".
+- **Left alone:** prices, single dates and times, because they have fewer digits in a row.
+
+It is a best effort. A determined person can get around it, and a few harmless texts are hidden by mistake, such as two full dates joined by a dash.
+
 ## Tests
 
-The backend has 140 tests. They cover two guests booking at the same moment, same-day turnover, cancel and rebook, price changes, filters, the wishlist, and who may see what. The website has 18 tests for dates, search and filters.
+The backend has 184 tests. They cover two guests booking at the same moment, same-day turnover, cancel and rebook, price changes, filters, the wishlist, messages over a WebSocket, the contact-details filter, and who may see what. The website has 21 tests for dates, search, filters and message times.

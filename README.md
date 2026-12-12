@@ -17,6 +17,7 @@ A full-stack demo of an Airbnb-style marketplace: search homes, book dates and h
   Booked nights are blocked for everyone else.
 - **My Trips.** Upcoming, past and cancelled stays. Cancel for free until the day before check-in.
 - **Wishlist.** Tap the heart on a home to save it, and find your saved homes in one place.
+- **Messages.** Guests and hosts chat live. Phone numbers and emails stay hidden until a booking exists.
 - **Host.** Add a home step by step, edit it, hide it or remove it, and see the reservations of your homes.
 - **Accounts.** Sign up, log in and log out, or use a demo login as a guest or as a host.
 
@@ -87,9 +88,9 @@ cd backend && uv run ruff check . && uv run ruff format --check . && uv run pyte
 cd frontend && npm run typecheck && npm run lint && npm test
 ```
 
-The backend has 140 tests: two guests booking at the same moment, same-day turnover, cancel and rebook,
-price changes, filters, the wishlist, and who may see what. The website has 18 tests for dates, search
-and filters, and runs them in
+The backend has 184 tests: two guests booking at the same moment, same-day turnover, cancel and rebook,
+price changes, filters, the wishlist, live messages, and who may see what. The website has 21 tests for
+dates, search, filters and message times, and runs them in
 two time zones.
 
 ## Architecture
@@ -134,6 +135,14 @@ In the backend every request takes the same three steps: a router in `routers/` 
 - Payment is a mock: the guest picks a method, and no payment details are asked for.
 - A guest can cancel for free until the day before check-in, and the nights are free again at once.
 
+### Messages
+
+- Sending a message is a normal request. New messages arrive live over a WebSocket, which uses the
+  same `/api/*` forwarding and the same login cookie as everything else.
+- Until the guest has a booking of that home, phone numbers and emails are replaced before the message
+  is saved, as Airbnb does. The original text is never stored.
+- If the connection drops, the browser reconnects by itself and reloads the inbox.
+
 ### Hosting
 
 - "Add a home" asks one question per screen. An unfinished home stays in the browser as a draft.
@@ -145,7 +154,7 @@ In the backend every request takes the same three steps: a router in `routers/` 
 
 ## Database schema
 
-Ten tables. The most important rules are written into the tables themselves, so a bug in the code
+Twelve tables. The most important rules are written into the tables themselves, so a bug in the code
 can't break them.
 
 ```mermaid
@@ -163,6 +172,10 @@ erDiagram
     bookings ||--o{ booked_nights : blocks
     bookings ||--o| reviews : "can get"
     listings ||--o{ reviews : has
+    listings ||--o{ conversations : "is asked about in"
+    users ||--o{ conversations : "takes part in"
+    conversations ||--o{ messages : holds
+    users ||--o{ messages : sends
 ```
 
 | Table | One row is |
@@ -177,6 +190,8 @@ erDiagram
 | `booked_nights` | One booked night of one home |
 | `reviews` | A guest's review of one finished booking |
 | `wishlist_items` | A home a user has saved |
+| `conversations` | The chat between one guest and the host of one home |
+| `messages` | One message in a conversation |
 
 The main design points:
 
@@ -218,6 +233,10 @@ paise, and stay dates look like `2026-12-20`. "Login" means the request needs th
 | `GET /api/wishlist` | Saved homes as cards, newest first | Yes |
 | `PUT /api/wishlist/{listing_id}` | Save a home. Saving twice is fine | Yes |
 | `DELETE /api/wishlist/{listing_id}` | Take the heart away | Yes |
+| `POST /api/conversations` | Open my conversation with the host of a home | Yes |
+| `GET /api/conversations` | My inbox, with unread counts | Yes |
+| `GET`, `POST /api/conversations/{id}/messages` | Read a conversation, and send a message | Yes |
+| `WebSocket /api/ws` | New messages, pushed live | Yes |
 | `GET`, `POST /api/host/listings` | My homes, and add one | Yes |
 | `GET`, `PUT`, `DELETE /api/host/listings/{id}` | Read, change or remove my home | Yes |
 | `GET /api/host/reservations` | Bookings of my homes | Yes |
@@ -247,8 +266,10 @@ The design fits a demo with modest traffic on one server.
 
 - **Assumptions:** all homes are in India and all prices are in rupees. "Today" means today in India.
   Guests book instantly, without asking the host.
-- **Mocked:** payment is a mock checkout. Messages, the host calendar, experiences and services are
+- **Mocked:** payment is a mock checkout. The host calendar, experiences and services are
   "Coming soon" pages.
+- **Messages:** hiding phone numbers and emails before a booking is a best effort, and can be tricked.
+  Open chat connections live in the API's memory, so the API must run as one process.
 - **Not included:** sending email, checking that an email is real, password reset, limiting login
   attempts, and uploading photo files. Hosts add photos as links.
 - **Known trade-off:** the login form says whether an email has an account, as Airbnb's does. A stricter

@@ -16,7 +16,8 @@ Stays is an Airbnb-style marketplace: guests search homes and book dates, and ho
 | Filters: price, type of place, property type, amenities | Built |
 | Wishlist: hearts on homes, and a saved homes page | Built |
 | Live site on EC2 | Planned (the Docker setup exists) |
-| Messages, host calendar, experiences, services | "Coming soon" pages, which the assignment allows |
+| Messages: live chat between guest and host, with contact details hidden before a booking | Built |
+| Host calendar, experiences, services | "Coming soon" pages, which the assignment allows |
 
 Three goals shaped the design:
 
@@ -75,6 +76,8 @@ On a developer's machine the same two programs run without Docker or Cloudflare:
 | One account for travelling and hosting | This is how Airbnb works | None for this app |
 | Photos as links | No storage or resizing on a 2 GB server | Hosts can't upload files |
 | Cloudflare Tunnel | HTTPS without opening a port | We depend on Cloudflare |
+| Chat: send with a normal request, receive over a WebSocket | Sending keeps the usual checks and errors, and new messages still arrive at once | Two ways of talking to the API |
+| Open chat connections kept in the API's memory | No extra server such as Redis | The API must run as one process |
 
 ## Security in short
 
@@ -82,6 +85,7 @@ On a developer's machine the same two programs run without Docker or Cloudflare:
 - The server takes the guest or host from the cookie, never from the request body.
 - Someone else's booking or home answers 404, so nobody can find out which ids exist.
 - The public page of a home shows a rounded location. The exact place appears only on the guest's trip.
+- In messages, phone numbers and emails are hidden until the guest has a booking of that home.
 
 ## Limits and assumptions
 
@@ -96,5 +100,5 @@ The design fits a demo with modest traffic on one server.
 | --- | --- |
 | Many bookings every second | Move from SQLite to PostgreSQL, which allows many writers |
 | Thousands of homes | Add indexes for city and price, then a search engine |
-| More than one API server | The database must move off the server first. Logins already live in the database |
+| More than one API server | The database must move off the server first, and chat needs Redis pub/sub so servers can pass messages on. Logins already live in the database |
 | Hosts uploading photos | Store files in S3 and keep only links in the database |

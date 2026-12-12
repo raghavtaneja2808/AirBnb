@@ -2,7 +2,7 @@
 
 See also: [high-level design](hld.md) · [low-level design](lld.md) · [database](database.md)
 
-Ten tables hold everything, and the most important rules are written into the tables themselves, so a bug in the code can't break them.
+Twelve tables hold everything, and the most important rules are written into the tables themselves, so a bug in the code can't break them.
 
 ```mermaid
 erDiagram
@@ -19,6 +19,10 @@ erDiagram
     bookings ||--o{ booked_nights : blocks
     bookings ||--o| reviews : "can get"
     listings ||--o{ reviews : has
+    listings ||--o{ conversations : "is asked about in"
+    users ||--o{ conversations : "takes part in"
+    conversations ||--o{ messages : holds
+    users ||--o{ messages : sends
 ```
 
 ## Rules for every table
@@ -143,6 +147,28 @@ A stay from 20 to 23 December gives three rows: the 20th, 21st and 22nd. The 23r
 | `user_id`, `listing_id` | integer | Primary key together, so a home can't be saved twice |
 | `created_at` | time | Newest hearts first |
 
+## conversations
+
+The messages between one guest and the host of one home.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | Primary key. A random 16-digit number, because it appears in the URL |
+| `listing_id` | integer | Points to `listings`. Unique together with `guest_id`: one conversation per guest per home |
+| `guest_id`, `host_id` | integer | Point to `users` |
+| `guest_last_read_id`, `host_last_read_id` | integer | The last message each side has seen. Newer messages from the other side are unread |
+| `created_at` | time | |
+
+## messages
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | Primary key. It counts up, so a bigger id is a newer message |
+| `conversation_id` | integer | Points to `conversations` |
+| `sender_id` | integer | Points to `users` |
+| `body` | text | Phone numbers and emails may already be hidden in it |
+| `created_at` | time | |
+
 ## Copies we keep on purpose
 
 | Copy | Why |
@@ -153,7 +179,7 @@ A stay from 20 to 23 December gives three rows: the 20th, 21st and 22nd. The 23r
 
 ## Indexes
 
-An index is a sorted list that lets SQLite jump to the right rows. Every primary key and unique rule already has one. We add six more:
+An index is a sorted list that lets SQLite jump to the right rows. Every primary key and unique rule already has one. We add nine more:
 
 | Index on | Used for |
 | --- | --- |
@@ -163,6 +189,8 @@ An index is a sorted list that lets SQLite jump to the right rows. Every primary
 | `listings (host_id)` | Your listings |
 | `reviews (listing_id, created_at)` | Newest reviews of a home |
 | `login_sessions (user_id)` | All logins of one person |
+| `messages (conversation_id, id)` | Reading a conversation in order |
+| `conversations (guest_id)` and `(host_id)` | My inbox |
 
 The main search still reads every listing. With about 50 homes that costs nothing, and it is the first thing to index when there are thousands.
 
