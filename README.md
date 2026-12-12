@@ -56,6 +56,12 @@ cd frontend && npm run typecheck && npm run lint && npm test
 
 ## Architecture
 
+The full design is in three short documents:
+
+- [High-level design](docs/hld.md): the parts, how they talk to each other, and why
+- [Low-level design](docs/lld.md): folders, the API, and how booking, search, login and hosting work
+- [Database design](docs/database.md): every table, column, rule and index
+
 ```
 Browser --HTTPS--> Cloudflare --tunnel--> Next.js --/api/*--> FastAPI --> SQLite file
 ```
