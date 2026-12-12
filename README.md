@@ -12,7 +12,7 @@ A full-stack demo of an Airbnb-style marketplace: search homes, book dates and h
 | Frontend | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 |
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0 |
 | Database | SQLite |
-| Hosting | Docker Compose on one EC2 server, behind Caddy and a Cloudflare Tunnel |
+| Hosting | Docker Compose on one EC2 server, behind a Cloudflare Tunnel |
 
 ## Run it locally
 
@@ -49,10 +49,8 @@ cd frontend && npm run typecheck && npm run lint
 ## Architecture
 
 ```
-Browser --HTTPS--> Cloudflare --tunnel--> Caddy
-                                           |-- /api/*          --> FastAPI --> SQLite file
-                                           '-- everything else --> Next.js --> FastAPI
+Browser --HTTPS--> Cloudflare --tunnel--> Next.js --/api/*--> FastAPI --> SQLite file
 ```
 
-The browser sees a single address, so there is no CORS setup and cookies stay first-party.
-In development, Next.js forwards `/api/*` to FastAPI instead of Caddy.
+The browser sees a single address, because Next.js forwards `/api/*` to FastAPI. That means there is
+no CORS setup and cookies stay first-party.

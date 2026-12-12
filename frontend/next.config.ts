@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // Build a small self-contained server for Docker.
   output: "standalone",
 
-  // Development only: in production, Caddy sends /api/* to FastAPI before Next.js sees it.
+  // Forward /api/* to FastAPI, so the browser only ever talks to one address.
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },
