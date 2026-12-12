@@ -14,6 +14,8 @@ import { PhotoCarousel, type CardLayout } from "./photo-carousel";
  * example /rooms/1599?check_in=2026-12-25&check_out=2026-12-27&photo_id=2480, so the home's page
  * opens with the same stay, price and photo.
  *
+ * The home opens in a new tab, so the visitor keeps their place in the list.
+ *
  * prefetch={false}: otherwise Next.js would request the page of every visible card in advance.
  *
  * `eager` loads the photo at once. Use it only for cards visible without scrolling.
@@ -60,7 +62,7 @@ export function ListingCard({
         aria-hidden="true"
       />
 
-      <Link href={href} prefetch={false} className="mt-2 block px-1">
+      <Link href={href} target="_blank" prefetch={false} className="mt-2 block px-1">
         <h3 className="truncate leading-[18px] font-medium">
           {listing.property_type} in {listing.city}
         </h3>

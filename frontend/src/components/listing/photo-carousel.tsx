@@ -70,6 +70,7 @@ export function PhotoCarousel({ photos, shown, onShow, alt, href, eager, layout 
           <Link
             key={photo.id}
             href={href}
+            target="_blank"
             prefetch={false}
             tabIndex={-1}
             className="relative h-full w-full shrink-0 snap-start"

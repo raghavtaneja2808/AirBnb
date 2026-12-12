@@ -6,7 +6,7 @@ import { cache } from "react";
 import { Amenities } from "@/components/room/amenities";
 import { Availability } from "@/components/room/availability";
 import { BookingBar } from "@/components/room/booking-bar";
-import { BookingCard } from "@/components/room/booking-card";
+import { BookingCard, FeesNote } from "@/components/room/booking-card";
 import { Highlights } from "@/components/room/highlights";
 import { HostCard } from "@/components/room/host-card";
 import { Laurels } from "@/components/room/laurels";
@@ -141,7 +141,10 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/roo
             </div>
 
             <div className="hidden lg:block">
-              <div className="sticky top-28 mt-8 mb-12">
+              <div className="mt-8 mb-6">
+                <FeesNote />
+              </div>
+              <div className="sticky top-28 mb-12">
                 <BookingCard />
               </div>
             </div>
@@ -189,7 +192,7 @@ function RatingBanner({
       className="mt-6 flex items-center justify-center gap-3 rounded-2xl border border-line px-3 py-4 sm:gap-5 sm:px-6 sm:justify-between"
     >
       {isFavourite && (
-        <Laurels height={38}>
+        <Laurels className="h-11 w-auto">
           <span className="w-20 text-center text-lg leading-5 font-medium">Guest favourite</span>
         </Laurels>
       )}

@@ -18,13 +18,15 @@ export function Reviews({ listing, reviews }: Props) {
         <>
           {is_guest_favourite ? (
             <div className="text-center">
-              <Laurels height={132}>
-                <span className="text-[72px] leading-none font-medium tracking-[-0.04em] sm:text-[100px]">
+              <Laurels className="h-[105px] w-auto sm:h-[132px]">
+                <span className="px-1.5 text-[72px] leading-none font-medium tracking-[-2px] sm:text-[100px]">
                   {rating.toFixed(2)}
                 </span>
               </Laurels>
-              <h2 className="mt-3 text-[22px] leading-[26px] font-medium">Guest favourite</h2>
-              <p className="mx-auto mt-2 max-w-sm text-lg leading-6 text-muted">
+              <h2 className="pb-2 text-[26px] leading-[30px] font-semibold sm:text-[22px] sm:leading-[26px] sm:font-medium">
+                Guest favourite
+              </h2>
+              <p className="mx-auto max-w-[290px] leading-5 text-muted sm:max-w-[380px] sm:text-lg sm:leading-6">
                 One of the most loved homes on Stays, based on {plural(rating_count, "review")}
               </p>
             </div>

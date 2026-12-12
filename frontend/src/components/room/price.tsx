@@ -22,18 +22,20 @@ export function PriceHeading({ className = "" }: { className?: string }) {
   );
 }
 
-/** Every part of the price. The numbers come from the server, so they match the final booking. */
-export function PriceBreakdown() {
+/**
+ * How the price adds up. Guests see the fees as one amount. The numbers come from the server, so
+ * they match the final booking.
+ */
+export function PriceDetails() {
   const { price, isLoadingPrice } = useStay();
   if (!price) return null;
 
   const lines = [
     {
-      label: `${formatPrice(price.nightly_price)} x ${plural(price.nights, "night")}`,
+      label: `${plural(price.nights, "night")} x ${formatPrice(price.nightly_price)}`,
       amount: price.nightly_price * price.nights,
     },
-    { label: "Cleaning fee", amount: price.cleaning_fee },
-    { label: "Service fee", amount: price.service_fee },
+    { label: "Fees", amount: price.cleaning_fee + price.service_fee },
   ];
   return (
     <dl
@@ -41,11 +43,11 @@ export function PriceBreakdown() {
     >
       {lines.map(({ label, amount }) => (
         <div key={label} className="flex justify-between">
-          <dt className="underline">{label}</dt>
+          <dt>{label}</dt>
           <dd>{formatPrice(amount)}</dd>
         </div>
       ))}
-      <div className="flex justify-between border-t border-line pt-5 font-medium">
+      <div className="flex justify-between border-t border-line pt-4 font-medium">
         <dt>Total</dt>
         <dd>{formatPrice(price.total_price)}</dd>
       </div>

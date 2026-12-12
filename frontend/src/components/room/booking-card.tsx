@@ -1,13 +1,14 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { GuestPicker } from "@/components/search/guest-picker";
 import { DateRangeCalendar } from "@/components/ui/date-range-calendar";
 import { countNights, formatDay, type Day } from "@/lib/dates";
 import { plural } from "@/lib/format";
 import { describeGuests } from "@/lib/search";
-import { PriceBreakdown, PriceHeading } from "./price";
+import { PriceDetails, PriceHeading } from "./price";
 import { ReserveButton } from "./reserve-button";
 import { useStay } from "./stay-context";
 
@@ -24,7 +25,7 @@ export function BookingCard() {
     price,
     priceError,
   } = useStay();
-  const [open, setOpen] = useState<"dates" | "guests" | null>(null);
+  const [open, setOpen] = useState<"dates" | "guests" | "price" | null>(null);
   const card = useRef<HTMLDivElement>(null);
 
   /** Give the keyboard focus back to the card, because the button it was on may be gone. */
@@ -65,7 +66,37 @@ export function BookingCard() {
       tabIndex={-1}
       className="relative outline-none rounded-2xl bg-white p-6 shadow-panel"
     >
-      <PriceHeading className="text-[22px] leading-[26px]" />
+      {price ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open === "price"}
+          onClick={() => setOpen(open === "price" ? null : "price")}
+        >
+          <PriceHeading className="text-[22px] leading-[26px]" />
+        </button>
+      ) : (
+        <PriceHeading className="text-[22px] leading-[26px]" />
+      )}
+      {open === "price" && price && (
+        <div
+          data-popup
+          role="dialog"
+          aria-label="Price details"
+          className="absolute inset-x-6 top-14 z-20 rounded-3xl bg-white p-8 shadow-panel transition-opacity duration-150 starting:opacity-0"
+        >
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={close}
+            className="absolute top-3 right-3 grid size-8 place-items-center rounded-full hover:bg-surface"
+          >
+            <X size={16} />
+          </button>
+          <h2 className="mb-5 text-base leading-5 font-medium">Price details</h2>
+          <PriceDetails />
+        </div>
+      )}
 
       <div className="relative mt-6 rounded-xl border border-[#8c8c8c]">
         <div className="grid grid-cols-2 border-b border-[#8c8c8c]">
@@ -165,12 +196,7 @@ export function BookingCard() {
       )}
       <ReserveButton onPickDates={() => setOpen("dates")} className="mt-4 w-full" />
 
-      {price && (
-        <>
-          <p className="mt-4 mb-6 text-center">You won&apos;t be charged yet</p>
-          <PriceBreakdown />
-        </>
-      )}
+      {price && <p className="mt-4 text-center">You won&apos;t be charged yet</p>}
     </div>
   );
 }
@@ -207,6 +233,16 @@ function DateField({
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return <span className="block text-[10px] leading-3 font-bold uppercase">{children}</span>;
+}
+
+/** Above the booking card, so nobody expects extra costs at checkout. */
+export function FeesNote() {
+  return (
+    <p className="flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-4 leading-5 font-medium shadow-search">
+      <Image src="/icons/tag.webp" alt="" width={24} height={24} unoptimized />
+      Prices include all fees
+    </p>
+  );
 }
 
 /** The heading above a calendar. It tells the visitor what to pick next. */

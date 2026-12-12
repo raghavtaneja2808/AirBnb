@@ -19,6 +19,7 @@ export default async function HomePage() {
         <ListingRow
           key={ROW_CITIES[index]}
           title={`Popular homes in ${ROW_CITIES[index]}`}
+          href={`/s?location=${ROW_CITIES[index]}`}
           listings={row.items}
           eager={index < 2}
         />

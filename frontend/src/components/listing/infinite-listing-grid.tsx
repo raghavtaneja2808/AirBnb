@@ -43,7 +43,7 @@ export function InfiniteListingGrid({ title, firstPage, pageSize, eager = false 
 
   return (
     <section className="page-x pt-8">
-      <h2 className="mb-4 text-lg leading-6 font-medium sm:text-[22px] sm:leading-[26px]">{title}</h2>
+      <h2 className="mb-4 text-lg leading-6 font-medium sm:text-xl sm:leading-6">{title}</h2>
       <ul className="card-columns grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-x-3 gap-y-6">
         {listings.map((listing, index) => (
           <li key={listing.id}>

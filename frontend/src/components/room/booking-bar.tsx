@@ -6,7 +6,7 @@ import { DateRangeCalendar } from "@/components/ui/date-range-calendar";
 import { Dialog } from "@/components/ui/dialog";
 import { formatStay } from "@/lib/dates";
 import { ClearDates, StayTitle } from "./booking-card";
-import { PriceBreakdown, PriceHeading } from "./price";
+import { PriceDetails, PriceHeading } from "./price";
 import { ReserveButton } from "./reserve-button";
 import { useStay } from "./stay-context";
 
@@ -70,7 +70,7 @@ export function BookingBar() {
           petsAllowed={petsAllowed}
         />
         <div className="mt-8 border-t border-divider pt-8 empty:hidden">
-          <PriceBreakdown />
+          <PriceDetails />
         </div>
       </Dialog>
     </>
