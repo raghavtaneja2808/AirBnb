@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const TABS = [
-  { label: "All", icon: "/icons/all.svg", href: "/" },
-  { label: "Homes", icon: "/icons/homes.svg", href: "/homes" },
-  { label: "Experiences", icon: "/icons/experiences.svg", href: "/coming-soon" },
-  { label: "Services", icon: "/icons/services.svg", href: "/coming-soon" },
+  { label: "All", icon: "/icons/all.webp", href: "/" },
+  { label: "Homes", icon: "/icons/homes.webp", href: "/homes" },
+  { label: "Experiences", icon: "/icons/experiences.webp", href: "/coming-soon" },
+  { label: "Services", icon: "/icons/services.webp", href: "/coming-soon" },
 ];
 
 /** Search results only show homes, so they count as part of the Homes tab. */

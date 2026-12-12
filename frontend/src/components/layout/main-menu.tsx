@@ -1,4 +1,5 @@
 import { CircleHelp, Menu } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -12,7 +13,7 @@ export function MainMenu() {
         aria-label="Main navigation menu"
         className="grid size-10 place-items-center rounded-full bg-[#f2f2f2] hover:bg-divider"
       >
-        <Menu size={16} strokeWidth={2.25} />
+        <Menu size={20} strokeWidth={1.8} />
       </button>
 
       <nav
@@ -32,9 +33,7 @@ export function MainMenu() {
               It&apos;s easy to start hosting and earn extra income.
             </span>
           </span>
-          <span className="text-3xl leading-10" aria-hidden="true">
-            🧑‍🌾
-          </span>
+          <Image src="/icons/homes.webp" alt="" width={44} height={44} unoptimized className="size-11" />
         </Link>
         <hr className="mx-4 my-2 border-divider" />
         <MenuLink href="/coming-soon">Log in or sign up</MenuLink>

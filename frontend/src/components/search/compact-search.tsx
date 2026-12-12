@@ -33,7 +33,7 @@ export function CompactSearch({ ref, search, isVisible, onOpen }: Props) {
           : "opacity-0 [transition:opacity_75ms_linear]"
       }`}
     >
-      <Image src="/icons/homes.svg" alt="" width={32} height={32} unoptimized />
+      <Image src="/icons/homes.webp" alt="" width={32} height={32} unoptimized />
       {fields.map(({ name, text }, index) => (
         <button
           key={name}

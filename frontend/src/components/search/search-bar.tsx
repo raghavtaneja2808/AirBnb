@@ -66,8 +66,8 @@ export function SearchBar({ initial, isVisible, open, onOpen }: Props) {
         )}
 
         <Segment isOpen={open === "where"}>
-          <label className="block h-full cursor-pointer py-[14px] pr-8 pl-8">
-            <span className="block text-xs leading-[18px] font-medium">Where</span>
+          <label className="block h-full cursor-pointer pt-[15px] pr-8 pl-8">
+            <span className="mb-0.5 block text-xs leading-4 font-medium">Where</span>
             <input
               ref={whereInput}
               value={location}
@@ -195,9 +195,9 @@ function SegmentButton({
     <button
       type="button"
       onClick={onClick}
-      className={`block h-full w-full rounded-full pl-6 text-left ${className}`}
+      className={`block h-full w-full rounded-full pl-[27px] text-left ${className}`}
     >
-      <span className="block text-xs leading-[18px] font-medium">{label}</span>
+      <span className="mb-0.5 block text-xs leading-4 font-medium">{label}</span>
       <span className={`block truncate ${value ? "font-medium" : "text-muted"}`}>
         {value || hint}
       </span>
@@ -211,7 +211,7 @@ function SubmitButton({ isWide }: { isWide: boolean }) {
     <button
       type="submit"
       aria-label="Search"
-      className={`absolute top-1/2 right-2 h-12 -translate-y-1/2 overflow-hidden rounded-full bg-brand-dark text-base leading-5 font-medium text-white transition-[width] duration-450 ease-spring ${
+      className={`absolute top-1/2 right-[9px] h-12 -translate-y-1/2 overflow-hidden rounded-full bg-brand-dark text-base leading-5 font-medium text-white transition-[width] duration-450 ease-spring ${
         isWide ? "w-[102px]" : "w-12"
       }`}
     >
@@ -219,8 +219,8 @@ function SubmitButton({ isWide }: { isWide: boolean }) {
         aria-hidden="true"
         className={`cta absolute inset-0 transition-opacity duration-150 ${isWide ? "" : "opacity-0"}`}
       />
-      <span className="absolute inset-y-0 left-4 flex items-center gap-2">
-        <SearchIcon size={16} strokeWidth={3} className="shrink-0" aria-hidden="true" />
+      <span className="absolute inset-y-0 left-[15px] flex items-center gap-1.5">
+        <SearchIcon size={18} strokeWidth={2.7} className="shrink-0" aria-hidden="true" />
         <span className={`transition-opacity duration-150 ${isWide ? "" : "opacity-0"}`}>
           Search
         </span>

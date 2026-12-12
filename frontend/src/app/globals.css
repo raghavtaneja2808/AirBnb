@@ -56,7 +56,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-figtree);
+  --font-sans: var(--font-google-sans);
 }
 
 @layer base {
@@ -65,7 +65,13 @@
     color: var(--color-ink);
     font-size: 14px;
     line-height: 18px;
+    letter-spacing: 0.008em;
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.02em;
   }
 
   button:not(:disabled) {

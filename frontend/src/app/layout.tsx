@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Figtree } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -7,7 +7,8 @@ import { QueryProvider } from "@/components/query-provider";
 import { Suspense } from "react";
 import "./globals.css";
 
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
+// The closest free font to Airbnb's own.
+const googleSans = Google_Sans({ variable: "--font-google-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Stays | Holiday homes, cabins and villas",
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html lang="en" className={googleSans.variable}>
       <body className="flex min-h-dvh flex-col">
         <QueryProvider>
           {/* The header reads the URL, so pages built in advance need a fallback for it. */}

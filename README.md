@@ -56,3 +56,10 @@ Browser --HTTPS--> Cloudflare --tunnel--> Next.js --/api/*--> FastAPI --> SQLite
 
 The browser sees a single address, because Next.js forwards `/api/*` to FastAPI. That means there is
 no CORS setup and cookies stay first-party.
+
+## Credits
+
+- **Font:** [Google Sans](https://fonts.google.com/specimen/Google+Sans), SIL Open Font License.
+- **Tab icons:** our own 3D models, rendered in Blender. The globe uses public-domain map data from
+  [Natural Earth](https://www.naturalearthdata.com).
+- **Photos:** [Unsplash](https://unsplash.com).
