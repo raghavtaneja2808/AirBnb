@@ -48,11 +48,11 @@ export function Tabs() {
           <Image
             src={icon}
             alt=""
-            width={40}
-            height={40}
+            width={44}
+            height={44}
             unoptimized
             style={{ animationDelay: `${index * 160}ms` }}
-            className="animate-pop-in transition-[scale] duration-200 group-hover:scale-110"
+            className="-m-0.5 animate-pop-in transition-[scale] duration-200 group-hover:scale-110"
           />
           {label}
         </Link>

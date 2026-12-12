@@ -37,23 +37,23 @@ export function ListingCard({
       />
 
       {listing.is_guest_favourite && (
-        <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-white/80 px-2.5 py-1.5 text-[11px] leading-[13px] font-semibold backdrop-blur-xl">
+        <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-white/80 px-2 py-1.5 text-[11px] leading-[14px] font-semibold sm:px-2.5 sm:text-xs sm:leading-[14px] backdrop-blur-xl">
           Guest favourite
         </span>
       )}
       <Heart
         className="pointer-events-none absolute top-3 right-3 fill-black/50 text-white"
-        size={24}
+        size={26}
         strokeWidth={2}
         aria-hidden="true"
       />
 
       <Link href={href} prefetch={false} className="mt-2 block px-1">
-        <h3 className="truncate text-[13px] leading-4 font-medium">
+        <h3 className="truncate leading-[18px] font-medium">
           {listing.property_type} in {listing.city}
         </h3>
-        <p className="mt-0.5 truncate text-xs leading-4 text-muted">{listing.title}</p>
-        <p className="mt-0.5 flex items-center gap-1 text-xs leading-4 whitespace-nowrap text-muted">
+        <p className="mt-0.5 truncate text-[13px] leading-[17px] text-muted">{listing.title}</p>
+        <p className="mt-0.5 flex items-center gap-1 text-[13px] leading-[17px] whitespace-nowrap text-muted">
           <span>
             {listing.stay_price !== null && nights
               ? `${formatPrice(listing.stay_price)} for ${nights} ${nights > 1 ? "nights" : "night"}`
@@ -62,7 +62,7 @@ export function ListingCard({
           {listing.rating !== null && (
             <>
               <span aria-hidden="true">·</span>
-              <Star size={10} className="fill-current" aria-hidden="true" />
+              <Star size={11} className="fill-current" aria-hidden="true" />
               <span aria-label={`Rated ${listing.rating} out of 5`}>
                 {listing.rating.toFixed(2)}
               </span>

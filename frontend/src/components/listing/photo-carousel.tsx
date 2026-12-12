@@ -16,8 +16,10 @@ export type CardLayout = "row" | "grid" | "results";
 type Props = { photos: string[]; alt: string; href: string; eager: boolean; layout: CardLayout };
 
 // Tells the browser how wide the photo will be, so it downloads a fitting size.
-const LARGE_SCREEN_SIZES =
-  "(min-width: 1440px) 14vw, (min-width: 1128px) 17vw, (min-width: 950px) 20vw, (min-width: 744px) 25vw";
+const CARD_SIZES =
+  "(min-width: 1440px) 14vw, (min-width: 1128px) 17vw, (min-width: 950px) 20vw, (min-width: 744px) 25vw, 50vw";
+const RESULT_SIZES =
+  "(min-width: 1440px) 17vw, (min-width: 1128px) 20vw, (min-width: 950px) 25vw, (min-width: 744px) 33vw, 100vw";
 
 /**
  * Swipe or use the arrows. The browser does the sliding, through CSS scroll snapping.
@@ -66,7 +68,7 @@ export function PhotoCarousel({ photos, alt, href, eager, layout }: Props) {
               src={photo}
               alt={position === 0 ? alt : `${alt}, photo ${position + 1}`}
               fill
-              sizes={`${LARGE_SCREEN_SIZES}, ${layout === "results" ? "100vw" : "50vw"}`}
+              sizes={layout === "results" ? RESULT_SIZES : CARD_SIZES}
               loading={eager && position === 0 ? "eager" : "lazy"}
               className="object-cover"
             />

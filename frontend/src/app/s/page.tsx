@@ -56,7 +56,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
           </Link>
         </div>
       ) : (
-        <ul className="card-columns mt-6 grid gap-x-3 gap-y-8 sm:grid-cols-[repeat(var(--columns),minmax(0,1fr))]">
+        <ul className="mt-6 grid gap-x-3 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {result.items.map((listing, index) => (
             <li key={listing.id}>
               <ListingCard
