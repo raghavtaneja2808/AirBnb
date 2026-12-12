@@ -2,7 +2,6 @@ import pytest
 from sqlalchemy import select
 
 from app.models import Amenity, Listing, ListingPhoto, User
-from app.services.accounts import start_login
 from app.services.bookings import cancel_booking, create_booking
 from tests.test_bookings import stay
 
@@ -27,16 +26,10 @@ FORM = {
 }
 
 
-@pytest.fixture
-def log_in(client, home, write_session):
-    """log_in(1) makes the browser act as user 1, who owns `home`."""
+@pytest.fixture(autouse=True)
+def amenities(home, write_session):
     with write_session.begin() as session:
         session.add_all([Amenity(slug="wifi", label="Wifi"), Amenity(slug="pool", label="Pool")])
-
-    def act_as(user_id: int) -> None:
-        client.cookies.set("login_token", start_login(write_session, user_id))
-
-    return act_as
 
 
 def test_adding_a_home_shows_it_to_guests_and_makes_you_a_host(client, log_in, write_session):

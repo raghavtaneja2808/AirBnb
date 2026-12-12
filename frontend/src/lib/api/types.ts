@@ -133,3 +133,28 @@ export type Reservation = {
   booked_at: string;
   is_cancelled: boolean;
 };
+
+/** A booking, as the guest sees it. */
+export type Trip = {
+  id: number;
+  listing_id: number;
+  listing_title: string;
+  property_type: string;
+  city: string;
+  state: string;
+  photo: string;
+  lat: number; // the exact place. The public page of a home only shows the area
+  lng: number;
+  host_name: string;
+  check_in: Day;
+  check_out: Day;
+  guest_count: number;
+  nights: number;
+  nightly_price: number;
+  cleaning_fee: number;
+  service_fee: number;
+  total_price: number;
+  booked_at: string;
+  is_cancelled: boolean;
+  is_listed: boolean; // false when the host hid or removed the home
+};

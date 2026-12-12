@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import timedelta
 from threading import Barrier
 from uuid import uuid4
@@ -11,12 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from app.clock import today
 from app.errors import AppError
 from app.models import BookedNight, Booking, Listing
-from app.services.bookings import (
-    BookingRequest,
-    cancel_booking,
-    create_booking,
-    insert_booking,
-)
+from app.schemas.bookings import BookingRequest
+from app.services.bookings import cancel_booking, create_booking, insert_booking
 from app.services.pricing import calculate_price
 
 
@@ -31,7 +27,7 @@ def stay(home: Listing, start: int, end: int, **changes) -> BookingRequest:
         expected_total=price.total_price,
         request_key=str(uuid4()),
     )
-    return replace(request, **changes)
+    return request.model_copy(update=changes)
 
 
 def count(write_session, model) -> int:

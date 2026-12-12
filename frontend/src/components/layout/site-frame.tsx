@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { HostHeader } from "./host-header";
+import { Logo } from "./logo";
 import { HostMobileNav, MobileNav } from "./mobile-nav";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
@@ -13,6 +14,18 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 
   // "Add a home" fills the whole screen and has its own buttons.
   if (pathname === "/become-a-host") return <main>{children}</main>;
+
+  // Checkout only has the logo, so nothing distracts from booking.
+  if (pathname.startsWith("/book/")) {
+    return (
+      <>
+        <header className="page-x flex h-20 shrink-0 items-center border-b border-line">
+          <Logo />
+        </header>
+        <main className="flex-1">{children}</main>
+      </>
+    );
+  }
 
   if (pathname.startsWith("/hosting")) {
     return (

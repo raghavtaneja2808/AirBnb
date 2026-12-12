@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.database import engine
 from app.errors import AppError
 from app.models import Base
-from app.routers import accounts, hosting, listings
+from app.routers import accounts, bookings, hosting, listings
 
 
 @asynccontextmanager
@@ -26,6 +26,7 @@ app = FastAPI(
 )
 app.include_router(accounts.router)
 app.include_router(listings.router)
+app.include_router(bookings.router)
 app.include_router(hosting.router)
 
 

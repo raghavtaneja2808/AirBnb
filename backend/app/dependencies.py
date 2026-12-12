@@ -44,5 +44,6 @@ def logged_in_user(user: Visitor) -> User:
 
 LoggedIn = Annotated[User, Depends(logged_in_user)]
 
-# The id in the URL. SQLite can't look up a number above this limit.
+# Ids in the URL. SQLite can't look up a number above this limit.
 ListingId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+BookingId = Annotated[int, Path(ge=1, le=2**63 - 1)]

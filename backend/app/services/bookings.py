@@ -1,30 +1,20 @@
-"""The rules for creating and cancelling a booking."""
+"""The rules for creating and cancelling a booking, and the guest's trips."""
 
-from dataclasses import dataclass
 from datetime import date, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, joinedload, sessionmaker
 
-from app.clock import today, utc_now
+from app.clock import as_utc, today, utc_now
 from app.errors import AppError
 from app.models import BookedNight, Booking, Listing
+from app.schemas.bookings import BookingRequest, Trip
 from app.services.listings import find_listing
 from app.services.pricing import Price, calculate_price
 
 MAX_NIGHTS = 30
 MAX_DAYS_AHEAD = 365
-
-
-@dataclass(frozen=True)
-class BookingRequest:
-    listing_id: int
-    check_in: date
-    check_out: date
-    guest_count: int
-    expected_total: int  # the total the guest saw on screen
-    request_key: str  # created once per checkout, see Booking.request_key
 
 
 def nights_between(check_in: date, check_out: date) -> list[date]:
@@ -142,7 +132,7 @@ def cancel_booking(write_session: sessionmaker[Session], guest_id: int, booking_
     with write_session.begin() as session:
         booking = session.get(Booking, booking_id)
         if booking is None or booking.guest_id != guest_id:
-            raise AppError(404, "booking_not_found", "We couldn't find that booking.")
+            raise booking_not_found()
         if booking.cancelled_at:
             return booking
         if booking.check_in <= today():
@@ -151,6 +141,62 @@ def cancel_booking(write_session: sessionmaker[Session], guest_id: int, booking_
         # Free the nights so that someone else can book them.
         session.execute(delete(BookedNight).where(BookedNight.booking_id == booking.id))
         return booking
+
+
+def trips_query(guest_id: int):
+    """This guest's bookings, with everything a trip shows loaded at once."""
+    return (
+        select(Booking)
+        .where(Booking.guest_id == guest_id)
+        .order_by(Booking.check_in, Booking.id)
+        .options(
+            joinedload(Booking.listing).joinedload(Listing.host),
+            joinedload(Booking.listing).selectinload(Listing.photos),
+        )
+    )
+
+
+def list_trips(session: Session, guest_id: int) -> list[Trip]:
+    return [to_trip(booking) for booking in session.scalars(trips_query(guest_id))]
+
+
+def get_trip(session: Session, guest_id: int, booking_id: int) -> Trip:
+    """Other people's bookings also answer 404, so nobody can find out which ids exist."""
+    booking = session.scalar(trips_query(guest_id).where(Booking.id == booking_id))
+    if booking is None:
+        raise booking_not_found()
+    return to_trip(booking)
+
+
+def to_trip(booking: Booking) -> Trip:
+    listing = booking.listing
+    return Trip(
+        id=booking.id,
+        listing_id=listing.id,
+        listing_title=listing.title,
+        property_type=listing.property_type,
+        city=listing.city,
+        state=listing.state,
+        photo=listing.photos[0].url,
+        lat=listing.lat,
+        lng=listing.lng,
+        host_name=listing.host.name.split()[0],
+        check_in=booking.check_in,
+        check_out=booking.check_out,
+        guest_count=booking.guest_count,
+        nights=booking.nights,
+        nightly_price=booking.nightly_price,
+        cleaning_fee=booking.cleaning_fee,
+        service_fee=booking.service_fee,
+        total_price=booking.total_price,
+        booked_at=as_utc(booking.created_at),
+        is_cancelled=booking.cancelled_at is not None,
+        is_listed=listing.is_listed and listing.deleted_at is None,
+    )
+
+
+def booking_not_found() -> AppError:
+    return AppError(404, "booking_not_found", "We couldn't find that booking.")
 
 
 def dates_unavailable() -> AppError:

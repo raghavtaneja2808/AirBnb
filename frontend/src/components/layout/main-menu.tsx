@@ -17,7 +17,7 @@ export function MainMenu() {
           <Link href="/coming-soon" className={MENU_ITEM}>
             <Heart size={16} aria-hidden="true" /> Wishlists
           </Link>
-          <Link href="/coming-soon" className={MENU_ITEM}>
+          <Link href="/trips" className={MENU_ITEM}>
             <Luggage size={16} aria-hidden="true" /> Trips
           </Link>
           <Link href="/profile" className={MENU_ITEM}>

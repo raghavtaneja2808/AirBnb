@@ -6,6 +6,7 @@ from app import dependencies
 from app.database import make_engine, make_write_session, read_session
 from app.main import app
 from app.models import Base, Listing, User
+from app.services.accounts import start_login
 
 
 @pytest.fixture
@@ -70,3 +71,13 @@ def home(write_session) -> Listing:
         listing = make_home()
         session.add(listing)
     return listing
+
+
+@pytest.fixture
+def log_in(client, home, write_session):
+    """log_in(1) makes the browser act as user 1, who owns `home`."""
+
+    def act_as(user_id: int) -> None:
+        client.cookies.set("login_token", start_login(write_session, user_id))
+
+    return act_as

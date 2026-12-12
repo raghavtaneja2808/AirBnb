@@ -71,6 +71,16 @@ no CORS setup and cookies stay first-party.
 - One account can both travel and host. Publishing your first home makes you a host.
 - Left out of this demo: checking that an email is real, resetting a password, and limiting login attempts.
 
+### Booking
+
+- Every booked night is one row in `booked_nights`, and its primary key is the home plus the night. So the
+  database itself refuses a second booking for the same night, even when two guests confirm together.
+- The checkout day has no row, so the next guest can arrive that day.
+- The server works out the price. If it changed while the guest was looking, they see the new total first.
+- Each checkout sends its own key, so a double click creates one booking.
+- Payment is a mock: the guest picks a method, and no payment details are asked for.
+- A guest can cancel for free until the day before check-in, and the nights are free again at once.
+
 ### Hosting
 
 - "Add a home" asks one question per screen. An unfinished home stays in the browser as a draft.
