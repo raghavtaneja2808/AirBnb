@@ -192,8 +192,8 @@ function RatingBanner({
       className="mt-6 flex items-center justify-center gap-3 rounded-2xl border border-line px-3 py-4 sm:gap-5 sm:px-6 sm:justify-between"
     >
       {isFavourite && (
-        <Laurels className="h-11 w-auto">
-          <span className="w-20 text-center text-lg leading-5 font-medium">Guest favourite</span>
+        <Laurels className="h-9 w-auto">
+          <span className="w-20 text-center text-lg leading-[18px] font-medium">Guest favourite</span>
         </Laurels>
       )}
       <span className="hidden flex-1 text-base leading-5 font-medium sm:block">
