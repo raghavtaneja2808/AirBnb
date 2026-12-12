@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import INDIA, today, utc_now
 from app.database import WriteSession, engine
-from app.models import Amenity, Base, Booking, Listing, ListingPhoto, Review, User
+from app.models import Amenity, Base, Booking, Listing, ListingPhoto, Review, User, new_id
 from app.seed import data
 from app.services.bookings import insert_booking, nights_between
 from app.services.pricing import calculate_price
@@ -37,8 +37,10 @@ def seed(session: Session) -> None:
 
     homes = list(data.HOMES)
     rng.shuffle(homes)  # mix the cities on the home page
-    for home in homes:
+    for number, home in enumerate(homes):
         listing = make_listing(rng, home, rng.choice(hosts), amenities)
+        # One new home a week, all of them older than the oldest review.
+        listing.created_at = utc_now() - timedelta(days=250 + 7 * (len(homes) - number))
         session.add(listing)
         session.flush()
         add_stays(session, rng, listing, calendars)
@@ -68,6 +70,8 @@ def make_listing(
 ) -> Listing:
     city, title, property_type, category, bedrooms, rupees, cover, introduction = home
     state, lat, lng = data.CITIES[city]
+    # Ids that depend only on the title, so links to a sample home still work after --reset.
+    ids = random.Random(title)
     photo_ids = [
         cover,
         rng.choice(data.LIVING_ROOMS),
@@ -76,6 +80,7 @@ def make_listing(
         rng.choice(data.BATHROOMS),
     ]
     return Listing(
+        id=new_id(ids),
         host_id=host.id,
         title=title,
         description=(
@@ -100,6 +105,7 @@ def make_listing(
         cleaning_fee=rupees // 1000 * 100 * 100,
         photos=[
             ListingPhoto(
+                id=new_id(ids),
                 position=position,
                 url=f"https://images.unsplash.com/photo-{photo_id}",
                 alt_text=f"{title}, photo {position + 1}",

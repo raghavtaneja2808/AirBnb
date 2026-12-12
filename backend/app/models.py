@@ -4,12 +4,24 @@ Money is stored in paise (1 rupee = 100 paise) as whole numbers, because decimal
 such as 0.1 + 0.2 are not exact in floating point.
 """
 
+import random
 from datetime import UTC, date, datetime
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, TypeDecorator, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.clock import utc_now
+
+UNPREDICTABLE = random.SystemRandom()
+
+
+def new_id(source: random.Random = UNPREDICTABLE) -> int:
+    """A random 16-digit number, for ids that visitors see in URLs.
+
+    Counting 1, 2, 3 would show how many homes we have and let anyone walk through them all.
+    JavaScript can't store whole numbers above 2**53 exactly, so we stay below that.
+    """
+    return source.randint(10**15, 2**53 - 1)
 
 
 class UTCDateTime(TypeDecorator):
@@ -80,7 +92,7 @@ class Listing(Base):
         CheckConstraint("max_guests BETWEEN 1 AND 16", name="guests_in_range"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, default=new_id)  # /rooms/{id}
     host_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     title: Mapped[str]
     description: Mapped[str]
@@ -116,7 +128,7 @@ class ListingPhoto(Base):
     __tablename__ = "listing_photos"
     __table_args__ = (UniqueConstraint("listing_id", "position"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, default=new_id)  # ?photo_id={id}
     listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id"))
     position: Mapped[int]  # 0 is the cover photo
     url: Mapped[str]

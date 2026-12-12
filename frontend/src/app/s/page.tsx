@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ListingCard } from "@/components/listing/listing-card";
 import { Pagination } from "@/components/listing/pagination";
 import { getListings } from "@/lib/api/listings";
-import { countNights } from "@/lib/dates";
 import { guestCount, parseSearch, searchParams as toParams, toUrlParams } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Search homes | Stays" };
@@ -25,7 +24,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
     page_size: PAGE_SIZE,
   });
 
-  const nights = checkIn && checkOut ? countNights(checkIn, checkOut) : undefined;
   const homes = `${result.total} ${result.total === 1 ? "home" : "homes"}`;
 
   function hrefFor(target: number) {
@@ -55,13 +53,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
         <ul className="mt-6 grid gap-x-3 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {result.items.map((listing, index) => (
             <li key={listing.id}>
-              <ListingCard
-                listing={listing}
-                layout="results"
-                eager={index < 6}
-                nights={nights}
-                query={toParams(search).toString()}
-              />
+              <ListingCard listing={listing} layout="results" eager={index < 6} guests={guests} />
             </li>
           ))}
         </ul>

@@ -172,7 +172,11 @@ export interface components {
             /** Is Guest Favourite */
             is_guest_favourite: boolean;
             /** Photos */
-            photos: string[];
+            photos: components["schemas"]["PhotoInfo"][];
+            /** Check In */
+            check_in: string | null;
+            /** Check Out */
+            check_out: string | null;
             /** Stay Price */
             stay_price: number | null;
         };
@@ -200,7 +204,7 @@ export interface components {
             /** Is Guest Favourite */
             is_guest_favourite: boolean;
             /** Photos */
-            photos: string[];
+            photos: components["schemas"]["PhotoInfo"][];
             /** Description */
             description: string;
             /** Room Type */
@@ -233,6 +237,13 @@ export interface components {
             page: number;
             /** Pages */
             pages: number;
+        };
+        /** PhotoInfo */
+        PhotoInfo: {
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
         };
         /** Price */
         Price: {

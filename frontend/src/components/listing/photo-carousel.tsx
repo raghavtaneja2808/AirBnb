@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import type { Photo } from "@/lib/api/listings";
 
 /**
  * Where the card is shown:
@@ -13,7 +14,15 @@ import { useRef, useState } from "react";
  */
 export type CardLayout = "row" | "grid" | "results";
 
-type Props = { photos: string[]; alt: string; href: string; eager: boolean; layout: CardLayout };
+type Props = {
+  photos: Photo[];
+  shown: number;
+  onShow: (index: number) => void;
+  alt: string;
+  href: string;
+  eager: boolean;
+  layout: CardLayout;
+};
 
 // Tells the browser how wide the photo will be, so it downloads a fitting size.
 const CARD_SIZES =
@@ -26,10 +35,9 @@ const RESULT_SIZES =
  *
  * In a row of cards, a swipe moves the row instead, so phone users can reach the other homes.
  */
-export function PhotoCarousel({ photos, alt, href, eager, layout }: Props) {
+export function PhotoCarousel({ photos, shown, onShow, alt, href, eager, layout }: Props) {
   const inRow = layout === "row";
   const track = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
   // Load only the cover at first, and the rest once the visitor shows interest.
   const [interested, setInterested] = useState(false);
   const visible = interested ? photos : photos.slice(0, 1);
@@ -53,19 +61,19 @@ export function PhotoCarousel({ photos, alt, href, eager, layout }: Props) {
         }`}
         onScroll={(event) => {
           const { scrollLeft, clientWidth } = event.currentTarget;
-          setIndex(Math.round(scrollLeft / clientWidth));
+          onShow(Math.round(scrollLeft / clientWidth));
         }}
       >
         {visible.map((photo, position) => (
           <Link
-            key={photo}
+            key={photo.id}
             href={href}
             prefetch={false}
             tabIndex={-1}
             className="relative h-full w-full shrink-0 snap-start"
           >
             <Image
-              src={photo}
+              src={photo.url}
               alt={position === 0 ? alt : `${alt}, photo ${position + 1}`}
               fill
               sizes={layout === "results" ? RESULT_SIZES : CARD_SIZES}
@@ -76,8 +84,8 @@ export function PhotoCarousel({ photos, alt, href, eager, layout }: Props) {
         ))}
       </div>
 
-      {index > 0 && <Arrow direction="left" onClick={() => slide(-1)} />}
-      {index < photos.length - 1 && <Arrow direction="right" onClick={() => slide(1)} />}
+      {shown > 0 && <Arrow direction="left" onClick={() => slide(-1)} />}
+      {shown < photos.length - 1 && <Arrow direction="right" onClick={() => slide(1)} />}
 
       {/* With a mouse, the dots appear on hover. On a touch screen they stay visible. */}
       <div
@@ -88,8 +96,8 @@ export function PhotoCarousel({ photos, alt, href, eager, layout }: Props) {
       >
         {photos.map((photo, position) => (
           <span
-            key={photo}
-            className={`size-1.5 rounded-full bg-white ${position === index ? "" : "opacity-60"}`}
+            key={photo.id}
+            className={`size-1.5 rounded-full bg-white ${position === shown ? "" : "opacity-60"}`}
           />
         ))}
       </div>

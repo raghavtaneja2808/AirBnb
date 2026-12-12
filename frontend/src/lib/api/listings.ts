@@ -4,6 +4,7 @@ import type { components, operations } from "./schema";
 
 type Schemas = components["schemas"];
 export type ListingCardData = Schemas["ListingCard"];
+export type Photo = Schemas["PhotoInfo"];
 export type ListingPage = Schemas["ListingPage"];
 export type ListingDetail = Schemas["ListingDetail"];
 export type Review = Schemas["ReviewInfo"];

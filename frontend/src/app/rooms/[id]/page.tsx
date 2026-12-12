@@ -21,14 +21,14 @@ import { Avatar } from "@/components/ui/avatar";
 import { ShowMore } from "@/components/ui/show-more";
 import { Stars } from "@/components/ui/stars";
 import { ApiError } from "@/lib/api/client";
-import { getBookedNights, getListing, getReviews } from "@/lib/api/listings";
+import { getBookedNights, getListing, getReviews, type Photo } from "@/lib/api/listings";
 import { plural, timeSince } from "@/lib/format";
 
 /** cache() shares one request between generateMetadata and the page. */
 const loadListing = cache(getListing);
 
 function parseId(id: string): number {
-  if (!/^\d{1,9}$/.test(id)) notFound();
+  if (!/^[1-9]\d{0,15}$/.test(id)) notFound();
   return Number(id);
 }
 
@@ -44,11 +44,11 @@ export async function generateMetadata({ params }: PageProps<"/rooms/[id]">): Pr
   return {
     title: `${listing.title} | Stays`,
     description: listing.description.split("\n")[0],
-    openGraph: { images: [`${listing.photos[0]}?w=1200&h=630&fit=crop&q=70`] },
+    openGraph: { images: [`${listing.photos[0].url}?w=1200&h=630&fit=crop&q=70`] },
   };
 }
 
-export default async function RoomPage({ params }: PageProps<"/rooms/[id]">) {
+export default async function RoomPage({ params, searchParams }: PageProps<"/rooms/[id]">) {
   const id = parseId((await params).id);
   // All at once. For an unknown home every one of these is a 404, whichever answers first.
   const [listing, bookedNights, reviews] = await Promise.all([
@@ -56,6 +56,7 @@ export default async function RoomPage({ params }: PageProps<"/rooms/[id]">) {
     getBookedNights(id),
     getReviews(id, 6),
   ]).catch(notFoundOn404);
+  const photos = startWith(listing.photos, (await searchParams).photo_id);
   const place = `${listing.city}, ${listing.state}`;
   const kind =
     listing.room_type === "private_room"
@@ -82,7 +83,7 @@ export default async function RoomPage({ params }: PageProps<"/rooms/[id]">) {
           </div>
 
           <div className="relative">
-            <Photos photos={listing.photos} title={listing.title} />
+            <Photos photos={photos} title={listing.title} />
             <div className="absolute inset-x-0 top-4 flex justify-between sm:hidden">
               <Link
                 href="/homes"
@@ -164,6 +165,12 @@ export default async function RoomPage({ params }: PageProps<"/rooms/[id]">) {
       <BookingBar />
     </StayProvider>
   );
+}
+
+/** Put the photo the visitor clicked on first. The others keep their order. */
+function startWith(photos: Photo[], photoId: string | string[] | undefined): Photo[] {
+  const chosen = photos.filter(({ id }) => String(id) === photoId);
+  return [...chosen, ...photos.filter((photo) => !chosen.includes(photo))];
 }
 
 /** Rating and number of reviews in a bordered strip, with laurels for guest favourites. */

@@ -5,6 +5,7 @@ export type Guests = { adults: number; children: number; infants: number; pets: 
 export type Search = Stay & { location: string; guests: Guests };
 
 export const MAX_GUESTS = 16;
+export const NO_GUESTS: Guests = { adults: 0, children: 0, infants: 0, pets: 0 };
 
 /** Next.js gives a page its URL parameters as an object. Repeated ones, such as ?a=1&a=2, are skipped. */
 export function toUrlParams(query: Record<string, string | string[] | undefined>): URLSearchParams {

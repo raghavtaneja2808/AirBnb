@@ -1,10 +1,19 @@
+"use client";
+
 import { Heart, Star } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import type { ListingCardData } from "@/lib/api/listings";
-import { formatPrice } from "@/lib/format";
+import { countNights } from "@/lib/dates";
+import { formatPrice, plural } from "@/lib/format";
+import { NO_GUESTS, searchParams, type Guests } from "@/lib/search";
 import { PhotoCarousel, type CardLayout } from "./photo-carousel";
 
 /**
+ * One home. Its link carries the dates on the card and the photo the visitor is looking at, for
+ * example /rooms/1599?check_in=2026-12-25&check_out=2026-12-27&photo_id=2480, so the home's page
+ * opens with the same stay, price and photo.
+ *
  * prefetch={false}: otherwise Next.js would request the page of every visible card in advance.
  *
  * `eager` loads the photo at once. Use it only for cards visible without scrolling.
@@ -13,23 +22,26 @@ export function ListingCard({
   listing,
   eager = false,
   layout = "grid",
-  nights,
-  query,
+  guests = NO_GUESTS,
 }: {
   listing: ListingCardData;
   eager?: boolean;
   layout?: CardLayout;
-  /** The length of the searched stay, so the card can show its total price. */
-  nights?: number;
-  /** The search, carried to the listing page so the dates are already filled in. */
-  query?: string;
+  /** From the search, so the visitor doesn't have to choose them again. */
+  guests?: Guests;
 }) {
-  const href = `/rooms/${listing.id}${query ? `?${query}` : ""}`;
+  const [shown, setShown] = useState(0); // which photo is showing
+  const { check_in: checkIn, check_out: checkOut, stay_price: stayPrice } = listing;
+  const params = searchParams({ location: "", checkIn, checkOut, guests });
+  params.set("photo_id", String(listing.photos[shown].id));
+  const href = `/rooms/${listing.id}?${params}`;
 
   return (
-    <article className="relative">
+    <article className="@container relative">
       <PhotoCarousel
         photos={listing.photos}
+        shown={shown}
+        onShow={setShown}
         alt={listing.title}
         href={href}
         eager={eager}
@@ -53,22 +65,25 @@ export function ListingCard({
           {listing.property_type} in {listing.city}
         </h3>
         <p className="mt-0.5 truncate text-[13px] leading-[17px] text-muted">{listing.title}</p>
-        <p className="mt-0.5 flex items-center gap-1 text-[13px] leading-[17px] whitespace-nowrap text-muted">
-          <span>
-            {listing.stay_price !== null && nights
-              ? `${formatPrice(listing.stay_price)} for ${nights} ${nights > 1 ? "nights" : "night"}`
+        {/* Cards narrower than 180px have no room for the rating beside the price. */}
+        <div className="mt-0.5 flex flex-wrap gap-x-1 text-[13px] leading-[17px] whitespace-nowrap text-muted @max-[180px]:flex-col @max-[180px]:gap-y-0.5">
+          <p>
+            {checkIn && checkOut && stayPrice !== null
+              ? `${formatPrice(stayPrice)} for ${plural(countNights(checkIn, checkOut), "night")}`
               : `${formatPrice(listing.nightly_price)} night`}
-          </span>
+          </p>
           {listing.rating !== null && (
-            <>
-              <span aria-hidden="true">·</span>
-              <Star size={11} className="fill-current" aria-hidden="true" />
+            <p className="flex items-center gap-1">
+              <span aria-hidden="true" className="@max-[180px]:hidden">
+                ·
+              </span>
+              <Star size={11} className="shrink-0 fill-current" aria-hidden="true" />
               <span aria-label={`Rated ${listing.rating} out of 5`}>
                 {listing.rating.toFixed(2)}
               </span>
-            </>
+            </p>
           )}
-        </p>
+        </div>
       </Link>
     </article>
   );

@@ -46,7 +46,8 @@ def test_the_api_filters_by_city_and_category(seeded):
     assert response.status_code == 200
     assert body["total"] == 5
     assert {card["city"] for card in body["items"]} == {"Goa"}
-    assert ids == sorted(ids, reverse=True)  # newest first
+    created = [seeded.get(Listing, id).created_at for id in ids]
+    assert created == sorted(created, reverse=True)  # newest first
 
 
 def test_the_api_refuses_a_silly_page_number():
@@ -104,6 +105,29 @@ def test_guest_favourite_needs_a_high_rating_and_five_reviews(rating_sum, rating
     assert to_card(listing).is_guest_favourite is expected
 
 
+def test_cards_suggest_the_next_free_weekend(write_session, home, monkeypatch):
+    wednesday = today() + timedelta(days=(2 - today().weekday()) % 7)
+    monkeypatch.setattr("app.services.listings.today", lambda: wednesday)
+    saturday = (wednesday - today()).days + 3
+
+    def suggestion():
+        with write_session() as session:
+            card = list_listings(session, ListingSearch()).items[0]
+        return card.check_in, card.check_out, card.stay_price
+
+    friday = wednesday + timedelta(days=2)
+    assert suggestion() == (friday, friday + timedelta(days=2), 1_240_000)
+
+    # Someone books that Saturday night, so the card moves on to the weekend after.
+    create_booking(write_session, 2, stay(home, saturday, saturday + 1))
+    friday += timedelta(weeks=1)
+    assert suggestion() == (friday, friday + timedelta(days=2), 1_240_000)
+
+
+def test_ids_in_urls_are_long_and_exact_in_javascript(home):
+    assert 10**15 <= home.id < 2**53
+
+
 def test_sample_guests_are_never_in_two_homes_at_once(seeded):
     stays = seeded.execute(
         select(Booking.guest_id, BookedNight.night).join(
@@ -115,10 +139,11 @@ def test_sample_guests_are_never_in_two_homes_at_once(seeded):
 
 
 def test_deleted_homes_are_hidden(seeded):
-    seeded.get(Listing, 1).deleted_at = utc_now()
+    deleted = list_listings(seeded, ListingSearch()).items[0].id
+    seeded.get(Listing, deleted).deleted_at = utc_now()
     seeded.flush()
 
-    assert 1 not in [c.id for c in list_listings(seeded, ListingSearch(page_size=50)).items]
+    assert deleted not in [c.id for c in list_listings(seeded, ListingSearch(page_size=50)).items]
 
 
 def test_query_count_does_not_grow_with_the_number_of_cards(seeded, engine):
@@ -134,4 +159,4 @@ def test_query_count_does_not_grow_with_the_number_of_cards(seeded, engine):
     queries.clear()
     list_listings(seeded, ListingSearch(page_size=20))
 
-    assert len(queries) == for_five == 3  # count, listings, photos
+    assert len(queries) == for_five == 4  # count, listings, photos, booked nights

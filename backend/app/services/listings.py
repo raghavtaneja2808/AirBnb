@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from math import ceil
 
 from sqlalchemy import ColumnElement, func, or_, select
@@ -14,6 +14,7 @@ from app.schemas.listings import (
     ListingDetail,
     ListingPage,
     ListingSearch,
+    PhotoInfo,
     ReviewInfo,
     ReviewPage,
 )
@@ -26,15 +27,18 @@ def list_listings(session: Session, search: ListingSearch) -> ListingPage:
     listings = session.scalars(
         select(Listing)
         .where(*conditions)
-        .order_by(Listing.id.desc())  # newest first
+        .order_by(Listing.created_at.desc(), Listing.id)  # newest first
         .offset((search.page - 1) * search.page_size)
         .limit(search.page_size)
         # Load the photos of every listing with one extra query, not one query per listing.
         .options(selectinload(Listing.photos))
-    )
-    nights = (search.check_out - search.check_in).days if search.check_in else None
+    ).all()
+    if search.check_in:
+        stays = {listing.id: (search.check_in, search.check_out) for listing in listings}
+    else:
+        stays = find_free_weekends(session, [listing.id for listing in listings])
     return ListingPage(
-        items=[to_card(listing, nights) for listing in listings],
+        items=[to_card(listing, *stays.get(listing.id, (None, None))) for listing in listings],
         total=total,
         page=search.page,
         pages=ceil(total / search.page_size),
@@ -65,12 +69,42 @@ def search_conditions(search: ListingSearch) -> list[ColumnElement[bool]]:
     return conditions
 
 
-def to_card(listing: Listing, nights: int | None = None) -> ListingCard:
+def find_free_weekends(session: Session, listing_ids: list[int]) -> dict[int, tuple[date, date]]:
+    """Suggest dates for visitors who haven't chosen any: each home's next free Friday to Sunday.
+
+    One query covers all the homes. A home with no free weekend in two months is left out.
+    """
+    friday = today() + timedelta(days=(4 - today().weekday()) % 7)  # Monday is 0, Friday is 4
+    fridays = [friday + timedelta(weeks=week) for week in range(8)]
+    taken = set(
+        session.execute(
+            select(BookedNight.listing_id, BookedNight.night).where(
+                BookedNight.listing_id.in_(listing_ids),
+                BookedNight.night.between(fridays[0], fridays[-1] + timedelta(days=1)),
+            )
+        ).tuples()
+    )
+    weekends = {}
+    for listing_id in listing_ids:
+        for friday in fridays:
+            saturday, sunday = friday + timedelta(days=1), friday + timedelta(days=2)
+            if taken.isdisjoint({(listing_id, friday), (listing_id, saturday)}):
+                weekends[listing_id] = (friday, sunday)
+                break
+    return weekends
+
+
+def to_card(
+    listing: Listing, check_in: date | None = None, check_out: date | None = None
+) -> ListingCard:
     stay_price = None
-    if nights:
+    if check_in and check_out:
+        nights = (check_out - check_in).days
         price = calculate_price(listing.nightly_price, listing.cleaning_fee, nights)
         stay_price = price.total_price
-    return ListingCard(**summary(listing), stay_price=stay_price)
+    return ListingCard(
+        **summary(listing), check_in=check_in, check_out=check_out, stay_price=stay_price
+    )
 
 
 def summary(listing: Listing) -> dict:
@@ -86,7 +120,7 @@ def summary(listing: Listing) -> dict:
         "rating": rating,
         "rating_count": listing.rating_count,
         "is_guest_favourite": rating is not None and rating >= 4.8 and listing.rating_count >= 5,
-        "photos": [photo.url for photo in listing.photos],
+        "photos": [PhotoInfo(id=photo.id, url=photo.url) for photo in listing.photos],
     }
 
 

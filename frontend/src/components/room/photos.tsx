@@ -4,8 +4,9 @@ import { ChevronLeft, ChevronRight, Grip, LoaderCircle, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import { Dialog } from "@/components/ui/dialog";
+import type { Photo as PhotoInfo } from "@/lib/api/listings";
 
-type Props = { photos: string[]; title: string };
+type Props = { photos: PhotoInfo[]; title: string };
 
 const COVER_SIZES = "(min-width: 1216px) 560px, (min-width: 744px) 50vw, 100vw";
 const SMALL_SIZES = "(min-width: 1216px) 280px, (min-width: 744px) 25vw, 100vw";
@@ -32,7 +33,7 @@ export function Photos({ photos, title }: Props) {
           const coverSpan = inMosaic === 1 ? "sm:col-span-4" : "sm:col-span-2";
           return (
             <li
-              key={photo}
+              key={photo.id}
               className={`relative w-full shrink-0 snap-start bg-divider ${
                 index === 0 ? `sm:row-span-2 ${coverSpan}` : ""
               } ${index >= inMosaic ? "sm:hidden" : ""}`}
@@ -44,7 +45,7 @@ export function Photos({ photos, title }: Props) {
                 className="absolute inset-0 after:absolute after:inset-0 after:bg-black after:opacity-0 after:transition-opacity pointer-fine:hover:after:opacity-15"
               >
                 <Photo
-                  src={photo}
+                  src={photo.url}
                   alt={`${title}, photo ${index + 1}`}
                   sizes={index === 0 ? COVER_SIZES : SMALL_SIZES}
                   eager={index < inMosaic}
@@ -91,7 +92,7 @@ function Gallery({
         {photos.map((photo, index) => {
           const isWide = index % 3 === 0; // one wide photo, then two smaller ones
           return (
-            <li key={photo} className={isWide ? "col-span-2" : ""}>
+            <li key={photo.id} className={isWide ? "col-span-2" : ""}>
               <button
                 type="button"
                 aria-label={`Show photo ${index + 1} alone`}
@@ -99,7 +100,7 @@ function Gallery({
                 className={`relative block w-full bg-divider ${isWide ? "aspect-3/2" : "aspect-square"}`}
               >
                 <Photo
-                  src={photo}
+                  src={photo.url}
                   alt={`${title}, photo ${index + 1}`}
                   sizes={
                     isWide ? "(min-width: 768px) 720px, 100vw" : "(min-width: 768px) 360px, 50vw"
@@ -195,8 +196,8 @@ function SinglePhoto({
           (photo, i) =>
             Math.abs(i - index) <= 1 && (
               <Image
-                key={photo}
-                src={photo}
+                key={photo.id}
+                src={photo.url}
                 alt={`${title}, photo ${i + 1}`}
                 fill
                 sizes="100vw"

@@ -63,8 +63,9 @@ export function StayProvider({
 
   function choose(next: { stay: Stay; guests: Guests }) {
     setChoice(next);
-    const { location } = parseSearch(params);
-    const query = searchParams({ location, ...next.stay, guests: next.guests });
+    const query = searchParams({ location: "", ...next.stay, guests: next.guests });
+    const photoId = params.get("photo_id");
+    if (photoId) query.set("photo_id", photoId);
     // Changes the URL without loading the page again.
     window.history.replaceState(null, "", query.size ? `?${query}` : window.location.pathname);
   }

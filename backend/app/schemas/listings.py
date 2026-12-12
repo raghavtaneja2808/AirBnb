@@ -26,6 +26,11 @@ class ListingSearch(BaseModel):
         return self
 
 
+class PhotoInfo(BaseModel):
+    id: int  # a link to the home can say which photo to show first
+    url: str
+
+
 class ListingSummary(BaseModel):
     """What both a card and the full page show."""
 
@@ -38,11 +43,14 @@ class ListingSummary(BaseModel):
     rating: float | None  # None until the first review
     rating_count: int
     is_guest_favourite: bool
-    photos: list[str]
+    photos: list[PhotoInfo]
 
 
 class ListingCard(ListingSummary):
-    stay_price: int | None  # total for the searched dates, None without dates
+    # The searched dates. Without a search, the next free weekend, or None if all are taken.
+    check_in: date | None
+    check_out: date | None
+    stay_price: int | None  # the total for those dates
 
 
 class ListingPage(BaseModel):

@@ -28,7 +28,7 @@ export function SiteHeader() {
     <div className={hasTabs ? "h-[140px] sm:h-[201px]" : room}>
       {/* The header reads the search in the URL, which isn't known yet for pages built in advance. */}
       <Suspense>
-        <Header hasTabs={hasTabs} isSticky={!isRoom} />
+        <Header hasTabs={hasTabs} isRoom={isRoom} />
       </Suspense>
     </div>
   );
@@ -38,9 +38,12 @@ export function SiteHeader() {
  * Tall at the top of "All" and "Homes", with tabs and the large search bar. Everywhere else it is
  * short, with a small search button that opens the large bar.
  */
-function Header({ hasTabs, isSticky }: { hasTabs: boolean; isSticky: boolean }) {
-  const params = useSearchParams();
-  const search = parseSearch(new URLSearchParams(params));
+function Header({ hasTabs, isRoom }: { hasTabs: boolean; isRoom: boolean }) {
+  const url = useSearchParams().toString();
+  // On a home's page the dates in the URL belong to that home, and may only be our suggestion.
+  // They are not a search, so the search bar starts empty there.
+  const query = isRoom ? "" : url;
+  const search = parseSearch(new URLSearchParams(query));
   const [isScrolled, setIsScrolled] = useState(false);
   const [openField, setOpenField] = useState<SearchField | null>(null);
 
@@ -84,7 +87,7 @@ function Header({ hasTabs, isSticky }: { hasTabs: boolean; isSticky: boolean }) 
       />
 
       <header
-        className={`${isSticky ? "fixed" : "absolute"} inset-x-0 top-0 z-40 hidden border-b border-line bg-linear-to-b from-white to-[#f8f8f8] transition-[height] duration-450 ease-spring sm:block ${
+        className={`${isRoom ? "absolute" : "fixed"} inset-x-0 top-0 z-40 hidden border-b border-line bg-linear-to-b from-white to-[#f8f8f8] transition-[height] duration-450 ease-spring sm:block ${
           isTall ? "h-[201px]" : "h-[97px]"
         }`}
       >
@@ -133,7 +136,7 @@ function Header({ hasTabs, isSticky }: { hasTabs: boolean; isSticky: boolean }) 
           />
           {/* The key starts a fresh draft whenever the search in the URL changes. */}
           <SearchBar
-            key={params.toString()}
+            key={query}
             initial={search}
             isVisible={isTall}
             open={openField}
@@ -144,7 +147,7 @@ function Header({ hasTabs, isSticky }: { hasTabs: boolean; isSticky: boolean }) 
 
       <div className="sm:hidden">
         <div className="fixed inset-x-0 top-0 z-40 bg-white px-6 pt-3 pb-3">
-          <SearchSheet key={params.toString()} initial={search} />
+          <SearchSheet key={query} initial={search} />
         </div>
         {hasTabs && <TabChips />}
       </div>
