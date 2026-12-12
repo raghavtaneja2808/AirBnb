@@ -37,7 +37,7 @@ export function ListingCard({
   const href = `/rooms/${listing.id}?${params}`;
 
   return (
-    <article className="@container relative">
+    <article className="relative">
       <PhotoCarousel
         photos={listing.photos}
         shown={shown}
@@ -65,26 +65,36 @@ export function ListingCard({
           {listing.property_type} in {listing.city}
         </h3>
         <p className="mt-0.5 truncate text-[13px] leading-[17px] text-muted">{listing.title}</p>
-        {/* Cards narrower than 180px have no room for the rating beside the price. */}
-        <div className="mt-0.5 flex flex-wrap gap-x-1 text-[13px] leading-[17px] whitespace-nowrap text-muted @max-[180px]:flex-col @max-[180px]:gap-y-0.5">
-          <p>
-            {checkIn && checkOut && stayPrice !== null
-              ? `${formatPrice(stayPrice)} for ${plural(countNights(checkIn, checkOut), "night")}`
-              : `${formatPrice(listing.nightly_price)} night`}
-          </p>
-          {listing.rating !== null && (
-            <p className="flex items-center gap-1">
-              <span aria-hidden="true" className="@max-[180px]:hidden">
-                ·
-              </span>
-              <Star size={11} className="shrink-0 fill-current" aria-hidden="true" />
-              <span aria-label={`Rated ${listing.rating} out of 5`}>
-                {listing.rating.toFixed(2)}
-              </span>
+        {/* The rating moves to a second line when the price is long. Each part starts with a dot,
+            and the dot at the start of a line is hidden by pushing it out of the box. */}
+        <div className="mt-0.5 overflow-hidden text-[13px] leading-[17px] text-muted">
+          <div className="-ml-[11px] flex flex-wrap gap-y-0.5 whitespace-nowrap">
+            <p>
+              <Dot />
+              {checkIn && checkOut && stayPrice !== null
+                ? `${formatPrice(stayPrice)} for ${plural(countNights(checkIn, checkOut), "night")}`
+                : `${formatPrice(listing.nightly_price)} night`}
             </p>
-          )}
+            {listing.rating !== null && (
+              <p className="flex items-center">
+                <Dot />
+                <Star size={11} className="mr-1 shrink-0 fill-current" aria-hidden="true" />
+                <span aria-label={`Rated ${listing.rating} out of 5`}>
+                  {listing.rating.toFixed(2)}
+                </span>
+              </p>
+            )}
+          </div>
         </div>
       </Link>
     </article>
+  );
+}
+
+function Dot() {
+  return (
+    <span aria-hidden="true" className="inline-block w-[11px] text-center">
+      ·
+    </span>
   );
 }

@@ -61,7 +61,9 @@ export function PhotoCarousel({ photos, shown, onShow, alt, href, eager, layout 
         }`}
         onScroll={(event) => {
           const { scrollLeft, clientWidth } = event.currentTarget;
-          onShow(Math.round(scrollLeft / clientWidth));
+          const index = Math.round(scrollLeft / clientWidth);
+          // Safari lets a swipe pull past the first and last photo, so keep the number in range.
+          onShow(Math.min(Math.max(index, 0), photos.length - 1));
         }}
       >
         {visible.map((photo, position) => (

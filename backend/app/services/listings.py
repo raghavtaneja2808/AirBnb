@@ -74,7 +74,8 @@ def find_free_weekends(session: Session, listing_ids: list[int]) -> dict[int, tu
 
     One query covers all the homes. A home with no free weekend in two months is left out.
     """
-    friday = today() + timedelta(days=(4 - today().weekday()) % 7)  # Monday is 0, Friday is 4
+    this_day = today()
+    friday = this_day + timedelta(days=(4 - this_day.weekday()) % 7)  # Monday is 0, Friday is 4
     fridays = [friday + timedelta(weeks=week) for week in range(8)]
     taken = set(
         session.execute(

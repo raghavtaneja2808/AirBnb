@@ -1,3 +1,4 @@
+import random
 from datetime import timedelta
 
 import pytest
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.clock import today, utc_now
 from app.database import read_session
 from app.main import app
-from app.models import BookedNight, Booking, Listing
+from app.models import BookedNight, Booking, Listing, ListingPhoto, new_id
 from app.schemas.listings import ListingSearch
 from app.seed.data import HOMES
 from app.seed.run import seed
@@ -105,27 +106,54 @@ def test_guest_favourite_needs_a_high_rating_and_five_reviews(rating_sum, rating
     assert to_card(listing).is_guest_favourite is expected
 
 
-def test_cards_suggest_the_next_free_weekend(write_session, home, monkeypatch):
-    wednesday = today() + timedelta(days=(2 - today().weekday()) % 7)
-    monkeypatch.setattr("app.services.listings.today", lambda: wednesday)
-    saturday = (wednesday - today()).days + 3
+@pytest.mark.parametrize(
+    ("weekday", "booked", "expected"),
+    [
+        (2, [], 2),  # Wednesday: this Friday
+        (4, [], 0),  # Friday: today
+        (5, [], 6),  # Saturday and Sunday: next Friday, not the one that has passed
+        (6, [], 5),
+        (2, [2], 9),  # Friday night is booked: a week later
+        (2, [3], 9),  # Saturday night is booked: a week later
+        (2, [4], 2),  # Sunday night is booked: guests leave that day, so it doesn't matter
+        (2, range(2, 58, 7), None),  # all eight Fridays are booked
+    ],
+)
+def test_cards_suggest_the_next_free_weekend(
+    write_session, home, monkeypatch, weekday, booked, expected
+):
+    """Booked nights and the expected Friday are counted in days from the pretend today."""
+    skip = (weekday - today().weekday()) % 7
+    pretend_today = today() + timedelta(days=skip)
+    monkeypatch.setattr("app.services.listings.today", lambda: pretend_today)
+    for night in booked:
+        create_booking(write_session, 2, stay(home, skip + night, skip + night + 1))
 
-    def suggestion():
-        with write_session() as session:
-            card = list_listings(session, ListingSearch()).items[0]
-        return card.check_in, card.check_out, card.stay_price
+    with write_session() as session:
+        card = list_listings(session, ListingSearch()).items[0]
 
-    friday = wednesday + timedelta(days=2)
-    assert suggestion() == (friday, friday + timedelta(days=2), 1_240_000)
-
-    # Someone books that Saturday night, so the card moves on to the weekend after.
-    create_booking(write_session, 2, stay(home, saturday, saturday + 1))
-    friday += timedelta(weeks=1)
-    assert suggestion() == (friday, friday + timedelta(days=2), 1_240_000)
+    if expected is None:
+        assert (card.check_in, card.check_out, card.stay_price) == (None, None, None)
+    else:
+        friday = pretend_today + timedelta(days=expected)
+        assert (card.check_in, card.check_out) == (friday, friday + timedelta(days=2))
+        assert card.stay_price == 1_240_000
 
 
-def test_ids_in_urls_are_long_and_exact_in_javascript(home):
-    assert 10**15 <= home.id < 2**53
+def test_new_homes_and_photos_get_long_ids(write_session, home):
+    photo = ListingPhoto(listing_id=home.id, position=0, url="")
+    with write_session.begin() as session:
+        session.add(photo)
+
+    assert min(home.id, photo.id) >= 10**15
+
+
+def test_sample_ids_are_exact_in_javascript_and_survive_a_reset(seeded):
+    homes = seeded.execute(select(Listing.id, Listing.title)).all()
+    ids = [home.id for home in homes] + list(seeded.scalars(select(ListingPhoto.id)))
+
+    assert all(10**15 <= id < 2**53 for id in ids)
+    assert all(home.id == new_id(random.Random(home.title)) for home in homes)
 
 
 def test_sample_guests_are_never_in_two_homes_at_once(seeded):
