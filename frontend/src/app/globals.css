@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-figtree);
+}
+
+body {
+  background: #ffffff;
+  color: #222222;
+}
