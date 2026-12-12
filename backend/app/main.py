@@ -1,13 +1,36 @@
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.database import engine
+from app.errors import AppError
+from app.models import Base
+from app.routers import listings
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Runs once when the server starts: create any tables that don't exist yet."""
+    Base.metadata.create_all(engine)
+    yield
+
 
 app = FastAPI(
     title="Stays API",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
+    lifespan=lifespan,
 )
+app.include_router(listings.router)
+
+
+@app.exception_handler(AppError)
+def show_app_error(_request: Request, error: AppError) -> JSONResponse:
+    body = {"error": {"code": error.code, "message": error.message}}
+    return JSONResponse(body, status_code=error.status)
 
 
 @app.get("/api/health")

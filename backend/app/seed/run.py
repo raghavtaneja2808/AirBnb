@@ -1,0 +1,184 @@
+"""Fill the database with sample data.
+
+uv run python -m app.seed.run           add sample data if the database is empty
+uv run python -m app.seed.run --reset   delete everything, then add sample data
+"""
+
+import argparse
+import random
+from dataclasses import asdict
+from datetime import date, datetime, time, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.clock import INDIA, today
+from app.database import WriteSession, engine
+from app.models import Amenity, Base, Booking, Listing, ListingPhoto, Review, User
+from app.seed import data
+from app.services.bookings import insert_booking
+from app.services.pricing import calculate_price
+
+# Nobody can log in with this. Real password hashes arrive with the login feature.
+NO_PASSWORD = "!"
+
+
+def seed(session: Session) -> None:
+    # A fixed starting number gives the same "random" data on every run.
+    rng = random.Random(7)
+    hosts = add_people(session, data.HOSTS, is_host=True)
+    guests = add_people(session, [(name, "") for name in data.GUESTS], is_host=False)
+    amenities = {slug: Amenity(slug=slug, label=label) for slug, label in data.AMENITIES}
+    session.add_all(amenities.values())
+
+    homes = list(data.HOMES)
+    rng.shuffle(homes)  # mix the cities on the home page
+    for home in homes:
+        listing = make_listing(rng, home, rng.choice(hosts), amenities)
+        session.add(listing)
+        session.flush()
+        add_stays(session, rng, listing, guests)
+
+
+def add_people(session: Session, people: list[tuple[str, str]], is_host: bool) -> list[User]:
+    users = [
+        User(
+            name=name,
+            email=f"{name.split()[0].lower()}@example.com",
+            password_hash=NO_PASSWORD,
+            bio=bio,
+            is_host=is_host,
+        )
+        for name, bio in people
+    ]
+    session.add_all(users)
+    session.flush()
+    return users
+
+
+def make_listing(
+    rng: random.Random, home: tuple, host: User, amenities: dict[str, Amenity]
+) -> Listing:
+    city, title, property_type, category, bedrooms, rupees, cover, introduction = home
+    state, lat, lng = data.CITIES[city]
+    photo_ids = [
+        cover,
+        rng.choice(data.LIVING_ROOMS),
+        *rng.sample(data.BEDROOMS, 2),
+        rng.choice(data.KITCHENS),
+        rng.choice(data.BATHROOMS),
+    ]
+    return Listing(
+        host_id=host.id,
+        title=title,
+        description=(
+            f"{introduction}\n\n"
+            f"The home has {bedrooms} bedroom{'s' if bedrooms > 1 else ''}, a living room and a "
+            "kitchen stocked with the basics. Linen and towels are included.\n\n"
+            f"We are happy to share our favourite places to eat and walk in {city}."
+        ),
+        property_type=property_type,
+        room_type="private_room" if "private room" in title else "entire_home",
+        category=category,
+        city=city,
+        state=state,
+        # Spread homes around the city centre, a few kilometres apart.
+        lat=lat + rng.uniform(-0.03, 0.03),
+        lng=lng + rng.uniform(-0.03, 0.03),
+        max_guests=bedrooms * 2,
+        bedrooms=bedrooms,
+        beds=bedrooms + rng.randint(0, 1),
+        bathrooms=max(1, bedrooms - 1),
+        nightly_price=rupees * 100,
+        cleaning_fee=rupees // 1000 * 100 * 100,
+        photos=[
+            ListingPhoto(
+                position=position,
+                url=f"https://images.unsplash.com/photo-{photo_id}",
+                alt_text=f"{title}, photo {position + 1}",
+            )
+            for position, photo_id in enumerate(photo_ids)
+        ],
+        amenities=choose_amenities(rng, category, amenities),
+    )
+
+
+def choose_amenities(
+    rng: random.Random, category: str, amenities: dict[str, Amenity]
+) -> list[Amenity]:
+    always = {"wifi", "kitchen", "smoke-alarm"}
+    if category == "pools":
+        always.add("pool")
+    if category in ("mountains", "cabins"):
+        always.add("fireplace")
+    others = sorted(set(amenities) - always)
+    return [amenities[slug] for slug in sorted(always) + rng.sample(others, 6)]
+
+
+def add_stays(session: Session, rng: random.Random, listing: Listing, guests: list[User]) -> None:
+    """Walk back from today adding finished, reviewed stays, then forward adding upcoming ones."""
+    check_out = today() - timedelta(days=rng.randint(1, 6))
+    for stars, text in rng.sample(data.REVIEWS, rng.randint(3, 9)):
+        nights = rng.randint(1, 5)
+        check_in = check_out - timedelta(days=nights)
+        booking = add_stay(session, rng, listing, guests, check_in, nights)
+        session.add(
+            Review(
+                booking_id=booking.id,
+                listing_id=listing.id,
+                rating=stars,
+                body=text,
+                created_at=datetime.combine(check_out, time(18), INDIA),
+            )
+        )
+        listing.rating_sum += stars
+        listing.rating_count += 1
+        check_out = check_in - timedelta(days=rng.randint(0, 20))
+
+    check_in = today() + timedelta(days=rng.randint(2, 12))
+    for _ in range(rng.randint(1, 3)):
+        nights = rng.randint(2, 5)
+        add_stay(session, rng, listing, guests, check_in, nights)
+        check_in += timedelta(days=nights + rng.randint(0, 14))
+
+
+def add_stay(
+    session: Session,
+    rng: random.Random,
+    listing: Listing,
+    guests: list[User],
+    check_in: date,
+    nights: int,
+) -> Booking:
+    price = calculate_price(listing.nightly_price, listing.cleaning_fee, nights)
+    booking = Booking(
+        listing_id=listing.id,
+        guest_id=rng.choice(guests).id,
+        check_in=check_in,
+        check_out=check_in + timedelta(days=nights),
+        guest_count=rng.randint(1, listing.max_guests),
+        request_key=f"seed-{listing.id}-{check_in}",
+        created_at=datetime.combine(check_in - timedelta(days=30), time(12), INDIA),
+        **asdict(price),
+    )
+    insert_booking(session, booking)
+    return booking
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Add sample data.")
+    parser.add_argument("--reset", action="store_true", help="delete all data first")
+    if parser.parse_args().reset:
+        Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+
+    with WriteSession.begin() as session:
+        if session.scalar(select(User.id).limit(1)):
+            print("The database already has data. Use --reset to start again.")
+            return
+        seed(session)
+    print(f"Added {len(data.HOMES)} homes.")
+
+
+if __name__ == "__main__":
+    main()
