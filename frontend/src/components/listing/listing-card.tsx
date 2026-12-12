@@ -2,7 +2,7 @@ import { Heart, Star } from "lucide-react";
 import Link from "next/link";
 import type { ListingCardData } from "@/lib/api/listings";
 import { formatPrice } from "@/lib/format";
-import { PhotoCarousel } from "./photo-carousel";
+import { PhotoCarousel, type CardLayout } from "./photo-carousel";
 
 /**
  * prefetch={false}: otherwise Next.js would request the page of every visible card in advance.
@@ -12,13 +12,19 @@ import { PhotoCarousel } from "./photo-carousel";
 export function ListingCard({
   listing,
   eager = false,
-  inRow = false,
+  layout = "grid",
+  nights,
+  query,
 }: {
   listing: ListingCardData;
   eager?: boolean;
-  inRow?: boolean;
+  layout?: CardLayout;
+  /** The length of the searched stay, so the card can show its total price. */
+  nights?: number;
+  /** The search, carried to the listing page so the dates are already filled in. */
+  query?: string;
 }) {
-  const href = `/rooms/${listing.id}`;
+  const href = `/rooms/${listing.id}${query ? `?${query}` : ""}`;
 
   return (
     <article className="relative">
@@ -27,7 +33,7 @@ export function ListingCard({
         alt={listing.title}
         href={href}
         eager={eager}
-        inRow={inRow}
+        layout={layout}
       />
 
       {listing.is_guest_favourite && (
@@ -47,8 +53,12 @@ export function ListingCard({
           {listing.property_type} in {listing.city}
         </h3>
         <p className="mt-0.5 truncate text-xs leading-4 text-muted">{listing.title}</p>
-        <p className="mt-0.5 flex items-center gap-1 text-xs leading-4 text-muted">
-          <span>{formatPrice(listing.nightly_price)} night</span>
+        <p className="mt-0.5 flex items-center gap-1 text-xs leading-4 whitespace-nowrap text-muted">
+          <span>
+            {listing.stay_price !== null && nights
+              ? `${formatPrice(listing.stay_price)} for ${nights} ${nights > 1 ? "nights" : "night"}`
+              : `${formatPrice(listing.nightly_price)} night`}
+          </span>
           {listing.rating !== null && (
             <>
               <span aria-hidden="true">·</span>

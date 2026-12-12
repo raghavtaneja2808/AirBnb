@@ -1,15 +1,20 @@
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
-from app.clock import utc_now
+from app.clock import today, utc_now
 from app.database import read_session
 from app.main import app
 from app.models import BookedNight, Booking, Listing
+from app.schemas.listings import ListingSearch
 from app.seed.data import HOMES
 from app.seed.run import seed
+from app.services.bookings import create_booking
 from app.services.listings import list_listings, to_card
+from tests.test_bookings import stay
 
 
 @pytest.fixture
@@ -21,8 +26,8 @@ def seeded(write_session, engine):
 
 
 def test_pages_cover_every_home_once(seeded):
-    first = list_listings(seeded, None, None, page=1, page_size=30)
-    second = list_listings(seeded, None, None, page=2, page_size=30)
+    first = list_listings(seeded, ListingSearch(page=1, page_size=30))
+    second = list_listings(seeded, ListingSearch(page=2, page_size=30))
 
     ids = [card.id for card in first.items + second.items]
     assert first.pages == 2
@@ -32,7 +37,7 @@ def test_pages_cover_every_home_once(seeded):
 def test_the_api_filters_by_city_and_category(seeded):
     app.dependency_overrides[read_session] = lambda: seeded
     try:
-        response = TestClient(app).get("/api/listings?city=Goa&category=pools")
+        response = TestClient(app).get("/api/listings?location=goa&category=pools")
     finally:
         app.dependency_overrides.clear()
 
@@ -46,6 +51,37 @@ def test_the_api_filters_by_city_and_category(seeded):
 
 def test_the_api_refuses_a_silly_page_number():
     assert TestClient(app).get("/api/listings?page=99999999999999999999").status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "found"),
+    [(10, 13, 0), (12, 14, 0), (8, 11, 0), (13, 15, 1), (8, 10, 1)],
+)
+def test_search_hides_homes_booked_on_those_dates(write_session, home, start, end, found):
+    """The home is booked for nights 10, 11 and 12, so guests can leave on 10 or arrive on 13."""
+    create_booking(write_session, 2, stay(home, 10, 13))
+    search = ListingSearch(
+        check_in=today() + timedelta(days=start), check_out=today() + timedelta(days=end)
+    )
+
+    with write_session() as session:
+        assert list_listings(session, search).total == found
+
+
+def test_search_needs_enough_beds_and_shows_the_stay_price(write_session, home):
+    dates = {"check_in": today(), "check_out": today() + timedelta(days=2)}
+
+    with write_session() as session:
+        assert list_listings(session, ListingSearch(guests=5)).total == 0
+        card = list_listings(session, ListingSearch(guests=4, **dates)).items[0]
+    assert card.stay_price == 1_240_000  # 2 x 5,000 + 1,000 cleaning + 1,400 service
+
+
+@pytest.mark.parametrize(
+    "query", ["check_in=2027-01-01", "check_in=2027-01-02&check_out=2027-01-01"]
+)
+def test_the_api_refuses_dates_that_make_no_sense(query):
+    assert TestClient(app).get(f"/api/listings?{query}").status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -82,7 +118,7 @@ def test_deleted_homes_are_hidden(seeded):
     seeded.get(Listing, 1).deleted_at = utc_now()
     seeded.flush()
 
-    assert 1 not in [c.id for c in list_listings(seeded, None, None, 1, 50).items]
+    assert 1 not in [c.id for c in list_listings(seeded, ListingSearch(page_size=50)).items]
 
 
 def test_query_count_does_not_grow_with_the_number_of_cards(seeded, engine):
@@ -93,9 +129,9 @@ def test_query_count_does_not_grow_with_the_number_of_cards(seeded, engine):
         if statement.startswith("SELECT"):
             queries.append(statement)
 
-    list_listings(seeded, None, None, page=1, page_size=5)
+    list_listings(seeded, ListingSearch(page_size=5))
     for_five = len(queries)
     queries.clear()
-    list_listings(seeded, None, None, page=1, page_size=20)
+    list_listings(seeded, ListingSearch(page_size=20))
 
     assert len(queries) == for_five == 3  # count, listings, photos

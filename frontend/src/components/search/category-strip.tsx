@@ -7,7 +7,7 @@ export function CategoryStrip({ selected }: { selected?: string }) {
   const items = [{ slug: undefined, label: "All homes", icon: House }, ...CATEGORIES];
 
   return (
-    <nav className="sticky top-0 z-20 bg-white shadow-[0_1px_0_var(--color-divider)]" aria-label="Categories">
+    <nav className="sm:top-[97px] sticky top-20 z-20 bg-white shadow-[0_1px_0_var(--color-divider)]" aria-label="Categories">
       <ul className="page-x no-scrollbar flex gap-8 overflow-x-auto pt-4 lg:justify-center lg:gap-10">
         {items.map(({ slug, label, icon: Icon }) => (
           <li key={label}>

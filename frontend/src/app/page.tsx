@@ -15,7 +15,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // Ask for everything at the same time instead of one after another.
   const [firstPage, ...rows] = await Promise.all([
     getListingsOnServer({ category: category?.slug, page: 1, page_size: PAGE_SIZE }),
-    ...(category ? [] : ROW_CITIES.map((city) => getListingsOnServer({ city, page_size: 12 }))),
+    ...(category ? [] : ROW_CITIES.map((city) => getListingsOnServer({ location: city, page_size: 12 }))),
   ]);
 
   return (

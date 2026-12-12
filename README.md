@@ -45,7 +45,7 @@ docker compose exec backend python -m app.seed.run
 
 ```bash
 cd backend && uv run ruff check . && uv run pytest
-cd frontend && npm run typecheck && npm run lint
+cd frontend && npm run typecheck && npm run lint && npm test
 ```
 
 ## Architecture

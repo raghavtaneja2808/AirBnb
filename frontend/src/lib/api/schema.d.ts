@@ -67,6 +67,8 @@ export interface components {
             state: string;
             /** Nightly Price */
             nightly_price: number;
+            /** Stay Price */
+            stay_price: number | null;
             /** Rating */
             rating: number | null;
             /** Rating Count */
@@ -112,8 +114,11 @@ export interface operations {
     get_listings_api_listings_get: {
         parameters: {
             query?: {
-                city?: string | null;
+                location?: string | null;
                 category?: string | null;
+                guests?: number;
+                check_in?: string | null;
+                check_out?: string | null;
                 page?: number;
                 page_size?: number;
             };

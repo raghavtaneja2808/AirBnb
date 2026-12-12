@@ -5,15 +5,27 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-type Props = { photos: string[]; alt: string; href: string; eager: boolean; inRow: boolean };
+/**
+ * Where the card is shown:
+ * - "row": in a sideways-scrolling row on the home page
+ * - "grid": in the home page grid, two per line on phones
+ * - "results": in search results, one per line on phones
+ */
+export type CardLayout = "row" | "grid" | "results";
+
+type Props = { photos: string[]; alt: string; href: string; eager: boolean; layout: CardLayout };
+
+// Tells the browser how wide the photo will be, so it downloads a fitting size.
+const LARGE_SCREEN_SIZES =
+  "(min-width: 1440px) 14vw, (min-width: 1128px) 17vw, (min-width: 950px) 20vw, (min-width: 744px) 25vw";
 
 /**
  * Swipe or use the arrows. The browser does the sliding, through CSS scroll snapping.
  *
- * Inside a row of cards (`inRow`), a swipe moves the row instead, so phone users can reach
- * the other homes.
+ * In a row of cards, a swipe moves the row instead, so phone users can reach the other homes.
  */
-export function PhotoCarousel({ photos, alt, href, eager, inRow }: Props) {
+export function PhotoCarousel({ photos, alt, href, eager, layout }: Props) {
+  const inRow = layout === "row";
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   // Load only the cover at first, and the rest once the visitor shows interest.
@@ -54,7 +66,7 @@ export function PhotoCarousel({ photos, alt, href, eager, inRow }: Props) {
               src={photo}
               alt={position === 0 ? alt : `${alt}, photo ${position + 1}`}
               fill
-              sizes="(min-width: 1440px) 14vw, (min-width: 1128px) 17vw, (min-width: 950px) 20vw, (min-width: 744px) 25vw, 50vw"
+              sizes={`${LARGE_SCREEN_SIZES}, ${layout === "results" ? "100vw" : "50vw"}`}
               loading={eager && position === 0 ? "eager" : "lazy"}
               className="object-cover"
             />

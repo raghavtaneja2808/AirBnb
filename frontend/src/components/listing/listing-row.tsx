@@ -35,7 +35,7 @@ export function ListingRow({ title, listings, eager }: Props) {
       >
         {listings.map((listing) => (
           <li key={listing.id} className="snap-start">
-            <ListingCard listing={listing} eager={eager} inRow />
+            <ListingCard listing={listing} eager={eager} layout="row" />
           </li>
         ))}
       </ul>

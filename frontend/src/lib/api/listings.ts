@@ -1,15 +1,16 @@
-import type { components } from "./schema";
+import type { components, operations } from "./schema";
 
 export type ListingCardData = components["schemas"]["ListingCard"];
 export type ListingPage = components["schemas"]["ListingPage"];
 
-export type ListingQuery = { city?: string; category?: string; page?: number; page_size?: number };
+/** The filters the API understands, taken from its own definition. */
+export type ListingQuery = NonNullable<operations["get_listings_api_listings_get"]["parameters"]["query"]>;
 
-/** Turn { city: "Goa", page: 2 } into "/api/listings?city=Goa&page=2". */
+/** Turn { location: "Goa", page: 2 } into "/api/listings?location=Goa&page=2". */
 function listingsPath(query: ListingQuery): string {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
-    if (value !== undefined) params.set(name, String(value));
+    if (value != null) params.set(name, String(value));
   }
   return `/api/listings?${params}`;
 }

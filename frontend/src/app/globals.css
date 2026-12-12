@@ -15,6 +15,11 @@
   --shadow-search: 0 0 0 1px rgb(0 0 0 / 0.02), 0 8px 24px rgb(0 0 0 / 0.1);
   --shadow-float: 0 0 0 1px rgb(0 0 0 / 0.02), 0 2px 4px rgb(0 0 0 / 0.16);
 
+  --shadow-open: 0 8px 24px rgb(0 0 0 / 0.1), 0 1px 12px rgb(0 0 0 / 0.1);
+  --shadow-panel: 0 0 0 1px rgb(0 0 0 / 0.02), 0 4px 8px rgb(0 0 0 / 0.08), 0 12px 30px rgb(0 0 0 / 0.18);
+  --shadow-chip: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 3px rgb(0 0 0 / 0.2), 0 -1px 3px rgb(0 0 0 / 0.05);
+  --shadow-chip-pressed: inset 0 1px 5px rgb(0 0 0 / 0.25), 0 4px 10px rgb(0 0 0 / 0.06);
+
   --breakpoint-*: initial;
   --breakpoint-sm: 744px;
   --breakpoint-md: 950px;
@@ -54,6 +59,11 @@
   @variant lg {
     padding-inline: 48px;
   }
+}
+
+/* The pink gradient on main buttons such as Search and Reserve. */
+@utility cta {
+  background: linear-gradient(to right, #e61e4d, #e31c5f 50%, #d70466);
 }
 
 /* How many cards fit side by side. Grids and carousels both use --columns. */
