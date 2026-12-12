@@ -35,8 +35,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   async function leave() {
     await logOut();
+    // Nobody is logged in now. Saying so first stops the hearts and the inbox from asking the
+    // server again, which would only answer "please log in".
+    queryClient.setQueryData(["me"], null);
     router.push("/");
-    queryClient.resetQueries(); // forget this person's answers and ask again
+    // Forget everything else this person saw. Pages ask again when they need it.
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
   }
 
   return (
