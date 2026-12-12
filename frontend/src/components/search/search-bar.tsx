@@ -2,28 +2,43 @@
 
 import { Search as SearchIcon, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { DateRangeCalendar } from "@/components/ui/date-range-calendar";
 import { formatStay } from "@/lib/dates";
 import { describeGuests, searchParams, type Search } from "@/lib/search";
 import { DestinationList } from "./destination-list";
 import { GuestPicker } from "./guest-picker";
+import { SearchPanel } from "./search-panel";
 
 export type SearchField = "where" | "when" | "who";
 
 type Props = {
   initial: Search;
+  /** False while the header shows the small bar. This one then shrinks and fades out. */
+  isVisible: boolean;
   open: SearchField | null;
   onOpen: (field: SearchField | null) => void;
 };
 
+// The white pill behind the open field. Changing these numbers is what makes it slide.
+const PILL = {
+  where: "left-0 w-[33%]",
+  when: "left-[33%] w-[34%]",
+  who: "left-[67%] w-[33%]",
+};
+
 /** The large search bar. `open` says which panel is showing; the header owns it. */
-export function SearchBar({ initial, open, onOpen }: Props) {
+export function SearchBar({ initial, isVisible, open, onOpen }: Props) {
   const router = useRouter();
   const whereInput = useRef<HTMLInputElement>(null);
   // A draft: nothing changes on the page until the visitor presses Search.
   const [search, setSearch] = useState(initial);
   const { checkIn, checkOut, guests, location } = search;
+
+  // Opening "Where" from the small bar should let the visitor type straight away.
+  useEffect(() => {
+    if (open === "where") whereInput.current?.focus({ preventScroll: true });
+  }, [open]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -32,121 +47,131 @@ export function SearchBar({ initial, open, onOpen }: Props) {
   }
 
   return (
-    <form
-      role="search"
-      onSubmit={submit}
-      className={`relative mx-auto flex h-[66px] w-full max-w-[850px] items-center rounded-full border border-line transition-colors ${
-        open ? "bg-divider" : "bg-white shadow-search"
-      }`}
-    >
-      <Segment isOpen={open === "where"} className="flex-[278]">
-        <label className="block h-full cursor-pointer py-[14px] pr-8 pl-8">
-          <span className="block text-xs leading-[18px] font-medium">Where</span>
-          <input
-            ref={whereInput}
-            value={location}
-            autoFocus={open === "where"}
-            onFocus={() => onOpen("where")}
-            onClick={() => onOpen("where")}
-            onChange={(event) => setSearch({ ...search, location: event.target.value })}
-            placeholder="Search destinations"
-            autoComplete="off"
-            className="block w-full truncate bg-transparent leading-[18px] font-medium outline-none placeholder:font-normal placeholder:text-muted"
-          />
-        </label>
-        {open === "where" && location && (
-          <ClearButton
-            label="Clear destination"
-            onClick={() => {
-              setSearch({ ...search, location: "" });
-              whereInput.current?.focus();
-            }}
+    <>
+      <form
+        role="search"
+        onSubmit={submit}
+        inert={!isVisible}
+        className={`absolute top-1/2 left-1/2 grid h-[66px] w-(--bar-width) -translate-1/2 grid-cols-[33%_34%_33%] ${
+          isVisible
+            ? "[transition:scale_450ms_var(--ease-spring),opacity_100ms_linear_75ms]"
+            : "scale-55 opacity-0 [transition:scale_450ms_var(--ease-spring),opacity_50ms_linear]"
+        }`}
+      >
+        {open && (
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-0 rounded-full bg-white shadow-open [transition:left_450ms_var(--ease-spring),width_450ms_var(--ease-spring),opacity_150ms_linear] starting:opacity-0 ${PILL[open]}`}
           />
         )}
-      </Segment>
-      <Divider hidden={open === "where" || open === "when"} />
 
-      <Segment isOpen={open === "when"} className="flex-[283]">
-        <SegmentButton
-          label="When"
-          value={checkIn && checkOut ? formatStay(checkIn, checkOut) : ""}
-          hint="Add dates"
-          onClick={() => onOpen("when")}
+        <Segment isOpen={open === "where"}>
+          <label className="block h-full cursor-pointer py-[14px] pr-8 pl-8">
+            <span className="block text-xs leading-[18px] font-medium">Where</span>
+            <input
+              ref={whereInput}
+              value={location}
+              onFocus={() => onOpen("where")}
+              onClick={() => onOpen("where")}
+              onChange={(event) => setSearch({ ...search, location: event.target.value })}
+              placeholder="Search destinations"
+              autoComplete="off"
+              className="block w-full truncate bg-transparent leading-[18px] font-medium outline-none placeholder:font-normal placeholder:text-muted"
+            />
+          </label>
+          {open === "where" && location && (
+            <ClearButton
+              label="Clear destination"
+              onClick={() => {
+                setSearch({ ...search, location: "" });
+                whereInput.current?.focus();
+              }}
+            />
+          )}
+        </Segment>
+
+        <Segment isOpen={open === "when"} divider={open !== "where" && open !== "when"}>
+          <SegmentButton
+            label="When"
+            value={checkIn && checkOut ? formatStay(checkIn, checkOut) : ""}
+            hint="Add dates"
+            onClick={() => onOpen("when")}
+          />
+          {open === "when" && checkIn && (
+            <ClearButton
+              label="Clear dates"
+              onClick={() => setSearch({ ...search, checkIn: null, checkOut: null })}
+            />
+          )}
+        </Segment>
+
+        <Segment isOpen={open === "who"} divider={open !== "when" && open !== "who"}>
+          <SegmentButton
+            label="Who"
+            value={describeGuests(guests)}
+            hint="Add guests"
+            onClick={() => onOpen("who")}
+            className={open ? "pr-32" : "pr-16"}
+          />
+          <SubmitButton isWide={open !== null} />
+        </Segment>
+      </form>
+
+      <div className="absolute top-[calc(100%+12px)] left-1/2 w-(--bar-width) -translate-x-1/2">
+        <SearchPanel
+          open={open}
+          contents={{
+            where: (
+              <div className="px-4 py-8">
+                <DestinationList
+                  typed={location === initial.location ? "" : location}
+                  onPick={(city) => {
+                    setSearch({ ...search, location: city });
+                    onOpen("when");
+                  }}
+                />
+              </div>
+            ),
+            when: (
+              <div className="px-8 pt-8 pb-10">
+                <DateRangeCalendar
+                  stay={{ checkIn, checkOut }}
+                  onChange={(stay) => {
+                    setSearch({ ...search, ...stay });
+                    if (stay.checkOut) onOpen("who");
+                  }}
+                />
+              </div>
+            ),
+            who: (
+              <div className="px-10 py-9">
+                <GuestPicker
+                  guests={guests}
+                  onChange={(next) => setSearch({ ...search, guests: next })}
+                />
+              </div>
+            ),
+          }}
         />
-        {open === "when" && checkIn && (
-          <ClearButton
-            label="Clear dates"
-            onClick={() => setSearch({ ...search, checkIn: null, checkOut: null })}
-          />
-        )}
-      </Segment>
-      <Divider hidden={open === "when" || open === "who"} />
-
-      <Segment isOpen={open === "who"} className="flex-[278]">
-        <SegmentButton
-          label="Who"
-          value={describeGuests(guests)}
-          hint="Add guests"
-          onClick={() => onOpen("who")}
-          className={open ? "pr-32" : "pr-16"}
-        />
-        <button
-          type="submit"
-          aria-label="Search"
-          className={`absolute top-1/2 right-2 flex h-12 -translate-y-1/2 items-center justify-center gap-2 rounded-full text-base leading-5 font-medium text-white ${
-            open ? "cta w-[100px]" : "w-12 bg-brand-dark"
-          }`}
-        >
-          <SearchIcon size={16} strokeWidth={3} aria-hidden="true" />
-          {open && "Search"}
-        </button>
-      </Segment>
-
-      {open === "where" && (
-        <Panel className="left-0 w-[425px] px-4 py-8">
-          <DestinationList
-            typed={location === initial.location ? "" : location}
-            onPick={(city) => {
-              setSearch({ ...search, location: city });
-              onOpen("when");
-            }}
-          />
-        </Panel>
-      )}
-      {open === "when" && (
-        <Panel className="inset-x-0 px-8 pt-8 pb-10">
-          <DateRangeCalendar
-            stay={{ checkIn, checkOut }}
-            onChange={(stay) => {
-              setSearch({ ...search, ...stay });
-              if (stay.checkOut) onOpen("who");
-            }}
-          />
-        </Panel>
-      )}
-      {open === "who" && (
-        <Panel className="right-0 w-[425px] px-10 py-9">
-          <GuestPicker guests={guests} onChange={(next) => setSearch({ ...search, guests: next })} />
-        </Panel>
-      )}
-    </form>
+      </div>
+    </>
   );
 }
 
 function Segment({
   isOpen,
-  className,
+  divider = false,
   children,
 }: {
   isOpen: boolean;
-  className: string;
+  divider?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
-      className={`relative h-[66px] rounded-full transition-colors ${
-        isOpen ? "bg-white shadow-open" : "hover:bg-black/8"
-      } ${className}`}
+      className={`relative rounded-full transition-colors before:absolute before:top-1/2 before:left-0 before:h-8 before:w-px before:-translate-y-1/2 before:transition-colors ${
+        divider ? "before:bg-line" : "before:bg-transparent"
+      } ${isOpen ? "" : "hover:bg-black/8 hover:before:bg-transparent"}`}
     >
       {children}
     </div>
@@ -180,6 +205,30 @@ function SegmentButton({
   );
 }
 
+/** A round button that widens to show the word "Search" while a panel is open. */
+function SubmitButton({ isWide }: { isWide: boolean }) {
+  return (
+    <button
+      type="submit"
+      aria-label="Search"
+      className={`absolute top-1/2 right-2 h-12 -translate-y-1/2 overflow-hidden rounded-full bg-brand-dark text-base leading-5 font-medium text-white transition-[width] duration-450 ease-spring ${
+        isWide ? "w-[102px]" : "w-12"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`cta absolute inset-0 transition-opacity duration-150 ${isWide ? "" : "opacity-0"}`}
+      />
+      <span className="absolute inset-y-0 left-4 flex items-center gap-2">
+        <SearchIcon size={16} strokeWidth={3} className="shrink-0" aria-hidden="true" />
+        <span className={`transition-opacity duration-150 ${isWide ? "" : "opacity-0"}`}>
+          Search
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function ClearButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
@@ -190,24 +239,5 @@ function ClearButton({ label, onClick }: { label: string; onClick: () => void })
     >
       <X size={14} strokeWidth={2.5} />
     </button>
-  );
-}
-
-function Divider({ hidden }: { hidden: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`h-8 w-px shrink-0 ${hidden ? "bg-transparent" : "bg-line"}`}
-    />
-  );
-}
-
-function Panel({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <div
-      className={`absolute top-[calc(100%+12px)] max-h-[calc(100dvh-200px)] overflow-y-auto rounded-[32px] bg-white shadow-panel ${className}`}
-    >
-      {children}
-    </div>
   );
 }

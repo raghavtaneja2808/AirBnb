@@ -1,13 +1,13 @@
 "use client";
 
-import { CircleUserRound, Search } from "lucide-react";
+import { CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CompactSearch } from "@/components/search/compact-search";
 import { SearchBar, type SearchField } from "@/components/search/search-bar";
 import { SearchSheet } from "@/components/search/search-sheet";
-import { formatStay } from "@/lib/dates";
-import { describeGuests, parseSearch, type Search as SearchValues } from "@/lib/search";
+import { parseSearch } from "@/lib/search";
 import { Logo } from "./logo";
 import { MainMenu } from "./main-menu";
 
@@ -44,6 +44,17 @@ export function SiteHeader() {
     };
   }, []);
 
+  // The small bar is as wide as its text, which changes with the search. CSS needs a number
+  // to animate from, so measure it.
+  const compactBar = useRef<HTMLDivElement>(null);
+  const [compactWidth, setCompactWidth] = useState(376);
+  useEffect(() => {
+    const bar = compactBar.current!;
+    const observer = new ResizeObserver(() => setCompactWidth(bar.offsetWidth + 2)); // + borders
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+
   const restsTall = isHome && !isScrolled;
   const isTall = restsTall || openField !== null;
 
@@ -51,27 +62,20 @@ export function SiteHeader() {
     // This box keeps its height while the fixed header inside it grows and shrinks,
     // so the page below never jumps.
     <div className={isHome ? "h-[140px] sm:h-[201px]" : "h-20 sm:h-[97px]"}>
-      {openField && (
-        <div
-          className={`fixed inset-0 z-30 hidden sm:block ${restsTall ? "" : "bg-black/25"}`}
-          onClick={() => setOpenField(null)}
-        />
-      )}
+      <div
+        onClick={() => setOpenField(null)}
+        className={`fixed inset-0 z-30 hidden transition-opacity duration-150 sm:block ${
+          openField ? "" : "pointer-events-none opacity-0"
+        } ${restsTall ? "" : "bg-black/25"}`}
+      />
 
       <header
-        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-line bg-linear-to-b from-white to-[#f8f8f8] transition-[height] duration-200 sm:block ${
+        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-line bg-linear-to-b from-white to-[#f8f8f8] transition-[height] duration-450 ease-spring sm:block ${
           isTall ? "h-[201px]" : "h-[97px]"
         }`}
       >
-        <div className="page-x relative flex h-24 items-center justify-between">
+        <div className="page-x flex h-24 items-center justify-between">
           <Logo />
-          <div className="absolute left-1/2 -translate-x-1/2">
-            {isTall ? (
-              <Tabs className="gap-7 lg:gap-9" />
-            ) : (
-              <CompactSearch search={search} onOpen={setOpenField} />
-            )}
-          </div>
           <div className="flex items-center gap-3">
             <Link
               href="/coming-soon"
@@ -90,17 +94,38 @@ export function SiteHeader() {
           </div>
         </div>
 
-        {isTall && (
-          <div className="page-x pt-[6px]">
-            {/* The key starts a fresh draft whenever the search in the URL changes. */}
-            <SearchBar
-              key={params.toString()}
-              initial={search}
-              open={openField}
-              onOpen={setOpenField}
-            />
-          </div>
-        )}
+        {/* The tabs slide up and out of view when the header shrinks. */}
+        <div
+          inert={!isTall}
+          className={`absolute top-0 left-1/2 flex h-24 -translate-x-1/2 items-center [transition:translate_450ms_var(--ease-spring),opacity_175ms_linear] ${
+            isTall ? "" : "-translate-y-[87px] opacity-0"
+          }`}
+        >
+          <Tabs className="gap-7 lg:gap-9" />
+        </div>
+
+        {/* One white shape that grows from the small bar into the large one. */}
+        <div
+          style={{ width: isTall ? "var(--bar-width)" : compactWidth }}
+          className={`absolute left-1/2 -translate-x-1/2 rounded-full border border-line [--bar-width:min(850px,100vw-64px)] [transition:top_450ms_var(--ease-spring),width_450ms_var(--ease-spring),height_450ms_var(--ease-spring),background-color_150ms_linear,box-shadow_150ms_linear] ${
+            isTall ? "top-[102px] h-[66px]" : "top-6 h-12 hover:shadow-search"
+          } ${openField ? "bg-divider" : `bg-white ${isTall ? "shadow-search" : "shadow-float"}`}`}
+        >
+          <CompactSearch
+            ref={compactBar}
+            search={search}
+            isVisible={!isTall}
+            onOpen={setOpenField}
+          />
+          {/* The key starts a fresh draft whenever the search in the URL changes. */}
+          <SearchBar
+            key={params.toString()}
+            initial={search}
+            isVisible={isTall}
+            open={openField}
+            onOpen={setOpenField}
+          />
+        </div>
       </header>
 
       <div className="sm:hidden">
@@ -142,48 +167,5 @@ function Tabs({ className, chips = false }: { className: string; chips?: boolean
         </Link>
       ))}
     </nav>
-  );
-}
-
-function CompactSearch({
-  search,
-  onOpen,
-}: {
-  search: SearchValues;
-  onOpen: (field: SearchField) => void;
-}) {
-  const { checkIn, checkOut, guests, location } = search;
-  const fields: { name: SearchField; text: string }[] = [
-    { name: "where", text: location ? `Homes in ${location}` : "Anywhere" },
-    { name: "when", text: checkIn && checkOut ? formatStay(checkIn, checkOut) : "Anytime" },
-    { name: "who", text: describeGuests(guests) || "Add guests" },
-  ];
-
-  return (
-    <div className="flex h-12 items-center rounded-full border border-line bg-white pr-2 pl-3 shadow-float transition-shadow hover:shadow-search">
-      <span className="text-2xl leading-8" aria-hidden="true">
-        🏡
-      </span>
-      {fields.map(({ name, text }, index) => (
-        <button
-          key={name}
-          type="button"
-          onClick={() => onOpen(name)}
-          className={`max-w-44 truncate border-line px-4 py-1 font-medium whitespace-nowrap ${
-            index > 0 ? "border-l" : "pl-2"
-          }`}
-        >
-          {text}
-        </button>
-      ))}
-      <button
-        type="button"
-        aria-label="Search"
-        onClick={() => onOpen("where")}
-        className="grid size-8 place-items-center rounded-full bg-brand-dark text-white"
-      >
-        <Search size={12} strokeWidth={4} />
-      </button>
-    </div>
   );
 }
