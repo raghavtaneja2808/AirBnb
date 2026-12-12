@@ -95,6 +95,23 @@ def test_another_guest_cannot_cancel_my_booking(write_session, home):
     assert refused.value.code == "booking_not_found"
 
 
+def test_a_stay_that_has_started_cannot_be_cancelled(write_session, home):
+    booking = create_booking(write_session, 2, stay(home, 0, 2))
+
+    with pytest.raises(AppError) as refused:
+        cancel_booking(write_session, 2, booking.id)
+    assert refused.value.code == "stay_started"
+
+
+def test_a_repeat_after_midnight_still_returns_the_booking(write_session, home, monkeypatch):
+    request = stay(home, 0, 2)
+    first = create_booking(write_session, 2, request)
+    tomorrow = today() + timedelta(days=1)
+    monkeypatch.setattr("app.services.bookings.today", lambda: tomorrow)
+
+    assert create_booking(write_session, 2, request).id == first.id
+
+
 def test_sending_the_same_request_twice_books_once(write_session, home):
     request = stay(home, 10, 13)
 
@@ -119,6 +136,7 @@ def test_invalid_requests_are_refused_and_save_nothing(write_session, home):
     assert_refused("invalid_dates", write_session, 2, stay(home, -1, 2))
     assert_refused("invalid_dates", write_session, 2, stay(home, 10, 10))
     assert_refused("invalid_dates", write_session, 2, stay(home, 10, 41))
+    assert_refused("invalid_dates", write_session, 2, stay(home, 366, 368))
     assert_refused("too_many_guests", write_session, 2, stay(home, 10, 13, guest_count=5))
     assert_refused("price_changed", write_session, 2, stay(home, 10, 13, expected_total=1))
     assert_refused("own_listing", write_session, 1, stay(home, 10, 13))
@@ -147,11 +165,12 @@ def test_the_database_itself_refuses_a_double_booking(write_session, home):
     assert count(write_session, Booking) == 1
 
 
-def test_price_lines_add_up():
+def test_price_worked_out_by_hand():
+    """3 nights at 3,333 rupees = 9,999. The 14% fee is 1,399.86, rounded to 1,400."""
     price = calculate_price(nightly_price=333_300, cleaning_fee=50_000, nights=3)
 
-    assert price.service_fee % 100 == 0
-    assert price.total_price == 333_300 * 3 + 50_000 + price.service_fee
+    assert price.service_fee == 140_000
+    assert price.total_price == 1_189_900
 
 
 def test_foreign_keys_are_enforced(write_session):

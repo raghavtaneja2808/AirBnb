@@ -12,15 +12,23 @@ import { PhotoCarousel } from "./photo-carousel";
 export function ListingCard({
   listing,
   eager = false,
+  inRow = false,
 }: {
   listing: ListingCardData;
   eager?: boolean;
+  inRow?: boolean;
 }) {
   const href = `/rooms/${listing.id}`;
 
   return (
     <article className="relative">
-      <PhotoCarousel photos={listing.photos} alt={listing.title} href={href} eager={eager} />
+      <PhotoCarousel
+        photos={listing.photos}
+        alt={listing.title}
+        href={href}
+        eager={eager}
+        inRow={inRow}
+      />
 
       {listing.is_guest_favourite && (
         <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-white/80 px-2.5 py-1.5 text-[11px] leading-[13px] font-semibold backdrop-blur-xl">

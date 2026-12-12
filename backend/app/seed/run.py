@@ -16,11 +16,13 @@ from app.clock import INDIA, today
 from app.database import WriteSession, engine
 from app.models import Amenity, Base, Booking, Listing, ListingPhoto, Review, User
 from app.seed import data
-from app.services.bookings import insert_booking
+from app.services.bookings import insert_booking, nights_between
 from app.services.pricing import calculate_price
 
 # Nobody can log in with this. Real password hashes arrive with the login feature.
 NO_PASSWORD = "!"
+
+type Calendars = dict[int, set[date]]
 
 
 def seed(session: Session) -> None:
@@ -28,6 +30,8 @@ def seed(session: Session) -> None:
     rng = random.Random(7)
     hosts = add_people(session, data.HOSTS, is_host=True)
     guests = add_people(session, [(name, "") for name in data.GUESTS], is_host=False)
+    # The nights each guest is already away, so nobody sleeps in two homes at once.
+    calendars: Calendars = {guest.id: set() for guest in guests}
     amenities = {slug: Amenity(slug=slug, label=label) for slug, label in data.AMENITIES}
     session.add_all(amenities.values())
 
@@ -37,7 +41,7 @@ def seed(session: Session) -> None:
         listing = make_listing(rng, home, rng.choice(hosts), amenities)
         session.add(listing)
         session.flush()
-        add_stays(session, rng, listing, guests)
+        add_stays(session, rng, listing, calendars)
 
 
 def add_people(session: Session, people: list[tuple[str, str]], is_host: bool) -> list[User]:
@@ -115,7 +119,7 @@ def choose_amenities(
     return [amenities[slug] for slug in sorted(always) + rng.sample(others, 6)]
 
 
-def add_stays(session: Session, rng: random.Random, listing: Listing, guests: list[User]) -> None:
+def add_stays(session: Session, rng: random.Random, listing: Listing, calendars: Calendars) -> None:
     """Walk back from today adding finished, reviewed stays, then forward adding upcoming ones."""
     # About half the homes are excellent and only get five-star reviews.
     excellent = rng.random() < 0.5
@@ -125,7 +129,9 @@ def add_stays(session: Session, rng: random.Random, listing: Listing, guests: li
     for stars, text in rng.sample(reviews, rng.randint(4, 9)):
         nights = rng.randint(1, 5)
         check_in = check_out - timedelta(days=nights)
-        booking = add_stay(session, rng, listing, guests, check_in, nights)
+        booking = add_stay(session, rng, listing, calendars, check_in, nights)
+        if booking is None:
+            continue
         session.add(
             Review(
                 booking_id=booking.id,
@@ -142,7 +148,7 @@ def add_stays(session: Session, rng: random.Random, listing: Listing, guests: li
     check_in = today() + timedelta(days=rng.randint(2, 12))
     for _ in range(rng.randint(1, 3)):
         nights = rng.randint(2, 5)
-        add_stay(session, rng, listing, guests, check_in, nights)
+        add_stay(session, rng, listing, calendars, check_in, nights)
         check_in += timedelta(days=nights + rng.randint(0, 14))
 
 
@@ -150,19 +156,29 @@ def add_stay(
     session: Session,
     rng: random.Random,
     listing: Listing,
-    guests: list[User],
+    calendars: Calendars,
     check_in: date,
     nights: int,
-) -> Booking:
+) -> Booking | None:
+    """Book a guest who is free on those nights. Returns None if nobody is."""
+    check_out = check_in + timedelta(days=nights)
+    stay = nights_between(check_in, check_out)
+    free_guests = [guest for guest, away in calendars.items() if away.isdisjoint(stay)]
+    if not free_guests:
+        return None
+    guest_id = rng.choice(free_guests)
+    calendars[guest_id].update(stay)
+
+    booked_on = min(check_in - timedelta(days=30), today() - timedelta(days=1))
     price = calculate_price(listing.nightly_price, listing.cleaning_fee, nights)
     booking = Booking(
         listing_id=listing.id,
-        guest_id=rng.choice(guests).id,
+        guest_id=guest_id,
         check_in=check_in,
-        check_out=check_in + timedelta(days=nights),
+        check_out=check_out,
         guest_count=rng.randint(1, listing.max_guests),
         request_key=f"seed-{listing.id}-{check_in}",
-        created_at=datetime.combine(check_in - timedelta(days=30), time(12), INDIA),
+        created_at=datetime.combine(booked_on, time(12), INDIA),
         **asdict(price),
     )
     insert_booking(session, booking)

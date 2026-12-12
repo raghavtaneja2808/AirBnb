@@ -13,7 +13,6 @@ export function CategoryStrip({ selected }: { selected?: string }) {
           <li key={label}>
             <Link
               href={slug ? `/?category=${slug}` : "/"}
-              scroll={false}
               prefetch={false}
               aria-current={slug === selected ? "true" : undefined}
               className="flex flex-col items-center gap-2 border-b-2 border-transparent pb-3 text-xs leading-4 font-medium whitespace-nowrap text-muted hover:border-line hover:text-ink aria-[current]:border-ink aria-[current]:text-ink"

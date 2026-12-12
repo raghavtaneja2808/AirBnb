@@ -129,6 +129,11 @@ class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
         CheckConstraint("check_out > check_in", name="at_least_one_night"),
+        # julianday() turns a date into a day number, so subtracting gives the nights.
+        CheckConstraint(
+            "nights = julianday(check_out) - julianday(check_in)", name="nights_match_dates"
+        ),
+        CheckConstraint("guest_count >= 1", name="at_least_one_guest"),
         CheckConstraint(
             "total_price = nightly_price * nights + cleaning_fee + service_fee",
             name="total_adds_up",

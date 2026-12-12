@@ -54,7 +54,6 @@ def insert_booking(session: Session, booking: Booking) -> None:
 def create_booking(
     write_session: sessionmaker[Session], guest_id: int, request: BookingRequest
 ) -> Booking:
-    check_stay_dates(request.check_in, request.check_out)
     try:
         # begin() starts the transaction. Leaving the block saves it; an error undoes it.
         with write_session.begin() as session:
@@ -76,7 +75,8 @@ def _create_booking(session: Session, guest_id: int, request: BookingRequest) ->
     if earlier:
         return _answer_repeat(earlier, request)
 
-    # 2. Can this guest book this home?
+    # 2. Can this guest book this home on these dates?
+    check_stay_dates(request.check_in, request.check_out)
     listing = session.get(Listing, request.listing_id)
     if listing is None or listing.deleted_at:
         raise AppError(404, "listing_not_found", "This home is no longer available.")

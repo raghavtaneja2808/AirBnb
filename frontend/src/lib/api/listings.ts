@@ -14,11 +14,11 @@ function listingsPath(query: ListingQuery): string {
   return `/api/listings?${params}`;
 }
 
-/** For server components. The answer is shared by all visitors and kept for 5 minutes. */
+/** For server components. Always fresh: the API is on the same machine, so this is quick. */
 export async function getListingsOnServer(query: ListingQuery): Promise<ListingPage> {
   const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8000";
   const response = await fetch(apiOrigin + listingsPath(query), {
-    next: { revalidate: 300, tags: ["listings"] },
+    cache: "no-store",
   });
   if (!response.ok) throw new Error(`Could not load listings (${response.status})`);
   return response.json();

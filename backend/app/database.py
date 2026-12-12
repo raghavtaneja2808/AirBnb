@@ -33,12 +33,18 @@ engine = make_engine(settings.database_url)
 # For reading. Many requests can read at the same time.
 ReadSession = sessionmaker(engine)
 
-# For writing. BEGIN IMMEDIATE takes SQLite's single write lock at the start, so nobody can
-# change the data between our check ("are these nights free?") and our insert.
-WriteSession = sessionmaker(
-    engine.execution_options(begin_mode="IMMEDIATE"),
-    expire_on_commit=False,  # keep objects readable after the transaction ends
-)
+
+def make_write_session(engine: Engine) -> sessionmaker[Session]:
+    """For writing. BEGIN IMMEDIATE takes SQLite's single write lock at the start, so nobody
+    can change the data between our check ("are these nights free?") and our insert.
+    """
+    return sessionmaker(
+        engine.execution_options(begin_mode="IMMEDIATE"),
+        expire_on_commit=False,  # keep objects readable after the transaction ends
+    )
+
+
+WriteSession = make_write_session(engine)
 
 
 def read_session() -> Iterator[Session]:

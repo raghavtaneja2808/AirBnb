@@ -26,10 +26,13 @@ services:
     environment:
       DATABASE_URL: sqlite:////data/app.db
     volumes:
-      - ./data:/data # the SQLite file lives on the host, so it outlives the container
+      - database:/data # kept by Docker outside the container, so it survives every deploy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
       interval: 10s
       timeout: 5s
       start_period: 20s
     mem_limit: 384m
+
+volumes:
+  database:

@@ -1,7 +1,6 @@
 import pytest
-from sqlalchemy.orm import sessionmaker
 
-from app.database import make_engine
+from app.database import make_engine, make_write_session
 from app.models import Base, Listing, User
 
 
@@ -16,7 +15,7 @@ def engine(tmp_path):
 
 @pytest.fixture
 def write_session(engine):
-    return sessionmaker(engine.execution_options(begin_mode="IMMEDIATE"), expire_on_commit=False)
+    return make_write_session(engine)
 
 
 @pytest.fixture

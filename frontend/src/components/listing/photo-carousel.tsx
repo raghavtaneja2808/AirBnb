@@ -5,10 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-type Props = { photos: string[]; alt: string; href: string; eager: boolean };
+type Props = { photos: string[]; alt: string; href: string; eager: boolean; inRow: boolean };
 
-/** Swipe or use the arrows. The browser does the sliding, through CSS scroll snapping. */
-export function PhotoCarousel({ photos, alt, href, eager }: Props) {
+/**
+ * Swipe or use the arrows. The browser does the sliding, through CSS scroll snapping.
+ *
+ * Inside a row of cards (`inRow`), a swipe moves the row instead, so phone users can reach
+ * the other homes.
+ */
+export function PhotoCarousel({ photos, alt, href, eager, inRow }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   // Load only the cover at first, and the rest once the visitor shows interest.
@@ -24,12 +29,14 @@ export function PhotoCarousel({ photos, alt, href, eager }: Props) {
     <div
       className="group/photos relative aspect-20/19 overflow-hidden rounded-card bg-divider"
       onMouseEnter={() => setInterested(true)}
-      onTouchStart={() => setInterested(true)}
+      onTouchStart={() => !inRow && setInterested(true)}
       onFocus={() => setInterested(true)}
     >
       <div
         ref={track}
-        className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        className={`no-scrollbar flex h-full snap-x snap-mandatory ${
+          inRow ? "overflow-x-hidden" : "overflow-x-auto overscroll-x-contain"
+        }`}
         onScroll={(event) => {
           const { scrollLeft, clientWidth } = event.currentTarget;
           setIndex(Math.round(scrollLeft / clientWidth));
@@ -45,7 +52,7 @@ export function PhotoCarousel({ photos, alt, href, eager }: Props) {
           >
             <Image
               src={photo}
-              alt={position === 0 ? alt : ""}
+              alt={position === 0 ? alt : `${alt}, photo ${position + 1}`}
               fill
               sizes="(min-width: 1440px) 14vw, (min-width: 1128px) 17vw, (min-width: 950px) 20vw, (min-width: 744px) 25vw, 50vw"
               loading={eager && position === 0 ? "eager" : "lazy"}
@@ -56,12 +63,13 @@ export function PhotoCarousel({ photos, alt, href, eager }: Props) {
       </div>
 
       {index > 0 && <Arrow direction="left" onClick={() => slide(-1)} />}
-      {interested && index < photos.length - 1 && (
-        <Arrow direction="right" onClick={() => slide(1)} />
-      )}
+      {index < photos.length - 1 && <Arrow direction="right" onClick={() => slide(1)} />}
 
+      {/* With a mouse, the dots appear on hover. On a touch screen they stay visible. */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1 opacity-0 transition-opacity group-hover/photos:opacity-100"
+        className={`pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/photos:opacity-100 ${
+          inRow ? "pointer-coarse:hidden" : ""
+        }`}
         aria-hidden="true"
       >
         {photos.map((photo, position) => (
