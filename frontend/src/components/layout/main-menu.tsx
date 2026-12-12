@@ -14,7 +14,7 @@ export function MainMenu() {
     <Menu>
       {user && (
         <>
-          <Link href="/coming-soon" className={MENU_ITEM}>
+          <Link href="/wishlists" className={MENU_ITEM}>
             <Heart size={16} aria-hidden="true" /> Wishlists
           </Link>
           <Link href="/trips" className={MENU_ITEM}>

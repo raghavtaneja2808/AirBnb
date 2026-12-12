@@ -23,7 +23,7 @@ export function Profile() {
 
       <div className="mt-6 divide-y divide-divider text-base">
         <ProfileLink href="/trips" text="Trips" />
-        <ProfileLink href="/coming-soon" text="Wishlists" />
+        <ProfileLink href="/wishlists" text="Wishlists" />
         {user.is_host ? (
           <ProfileLink href="/hosting" text="Switch to hosting" />
         ) : (

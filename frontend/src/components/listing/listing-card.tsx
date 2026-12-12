@@ -1,8 +1,9 @@
 "use client";
 
-import { Heart, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { CardHeart } from "@/components/wishlist/card-heart";
 import type { ListingCardData } from "@/lib/api/types";
 import { countNights } from "@/lib/dates";
 import { formatPrice, plural } from "@/lib/format";
@@ -62,12 +63,7 @@ export function ListingCard({
           Guest favourite
         </span>
       )}
-      <Heart
-        className="pointer-events-none absolute top-3 right-3 fill-black/50 text-white"
-        size={26}
-        strokeWidth={2}
-        aria-hidden="true"
-      />
+      <CardHeart listing={listing} />
 
       <Link href={href} target="_blank" prefetch={false} className="mt-2 block px-1">
         <h3 className="truncate leading-[18px] font-medium">

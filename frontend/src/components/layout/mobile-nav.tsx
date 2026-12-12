@@ -18,7 +18,7 @@ import { useAccount } from "@/components/account/account-provider";
 type Item = { label: string; href: string; icon: LucideIcon };
 
 const EXPLORE: Item = { label: "Explore", href: "/", icon: Search };
-const WISHLISTS: Item = { label: "Wishlists", href: "/coming-soon?page=wishlists", icon: Heart };
+const WISHLISTS: Item = { label: "Wishlists", href: "/wishlists", icon: Heart };
 const TRIPS: Item = { label: "Trips", href: "/trips", icon: Luggage };
 // The profile page shows the login form to visitors who are logged out.
 const LOG_IN: Item = { label: "Log in", href: "/profile", icon: CircleUserRound };
