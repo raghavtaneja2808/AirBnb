@@ -1,3 +1,6 @@
+# A fixed name, so the database volume is always "stays_database", whatever the folder is called.
+name: stays
+
 x-defaults: &defaults
   restart: unless-stopped
   logging:
