@@ -1,6 +1,6 @@
 import { Medal, Star } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import type { ListingDetail } from "@/lib/api/listings";
+import type { ListingDetail } from "@/lib/api/types";
 import { timeSince } from "@/lib/format";
 
 export function HostCard({ host }: Pick<ListingDetail, "host">) {

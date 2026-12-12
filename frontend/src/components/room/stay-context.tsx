@@ -3,7 +3,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getQuote, type ListingDetail, type Price } from "@/lib/api/listings";
+import { getQuote } from "@/lib/api/listings";
+import type { ListingDetail, Price } from "@/lib/api/types";
 import type { Day } from "@/lib/dates";
 import { fitGuests, parseSearch, searchParams, type Guests } from "@/lib/search";
 import type { Stay } from "@/lib/stay-rules";

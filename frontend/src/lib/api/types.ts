@@ -1,0 +1,85 @@
+// What the backend sends us. The same shapes are in backend/app/schemas/listings.py, so change
+// both together. Prices are in paise. Times such as created_at arrive as text.
+
+import type { Day } from "@/lib/dates";
+
+export type Photo = { id: number; url: string };
+
+export type Amenity = { slug: string; label: string };
+
+/** What both a card and the full page show. */
+type ListingSummary = {
+  id: number;
+  title: string;
+  property_type: string;
+  city: string;
+  state: string;
+  nightly_price: number;
+  rating: number | null; // null until the first review
+  rating_count: number;
+  is_guest_favourite: boolean;
+  photos: Photo[];
+};
+
+/** One home in a list. */
+export type ListingCardData = ListingSummary & {
+  check_in: Day | null;
+  check_out: Day | null;
+  stay_price: number | null; // the total for those dates
+};
+
+export type ListingPage = {
+  items: ListingCardData[];
+  total: number;
+  page: number;
+  pages: number;
+};
+
+export type Host = {
+  id: number;
+  name: string;
+  bio: string;
+  joined_at: string;
+  rating: number | null;
+  rating_count: number;
+  is_superhost: boolean;
+};
+
+/** Everything on the page of one home. */
+export type ListingDetail = ListingSummary & {
+  description: string;
+  room_type: string;
+  lat: number;
+  lng: number;
+  max_guests: number;
+  bedrooms: number;
+  beds: number;
+  bathrooms: number;
+  star_counts: number[]; // how many 1, 2, 3, 4 and 5 star reviews
+  amenities: Amenity[];
+  host: Host;
+};
+
+export type Review = {
+  id: number;
+  guest_name: string;
+  guest_joined_at: string;
+  rating: number;
+  body: string;
+  created_at: string;
+};
+
+export type ReviewPage = {
+  items: Review[];
+  total: number;
+  page: number;
+  pages: number;
+};
+
+export type Price = {
+  nights: number;
+  nightly_price: number;
+  cleaning_fee: number;
+  service_fee: number;
+  total_price: number;
+};

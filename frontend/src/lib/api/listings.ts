@@ -1,29 +1,42 @@
+// Every question the website asks the backend about homes.
+
 import type { Day } from "@/lib/dates";
 import { getJson } from "./client";
-import type { components, operations } from "./schema";
+import type { ListingDetail, ListingPage, Price, ReviewPage } from "./types";
 
-type Schemas = components["schemas"];
-export type ListingCardData = Schemas["ListingCard"];
-export type Photo = Schemas["PhotoInfo"];
-export type ListingPage = Schemas["ListingPage"];
-export type ListingDetail = Schemas["ListingDetail"];
-export type Review = Schemas["ReviewInfo"];
-export type ReviewPage = Schemas["ReviewPage"];
-export type Price = Schemas["Price"];
+/** Which homes to list. Everything is optional. */
+type Filters = {
+  location?: string;
+  guests?: number;
+  check_in?: Day | null;
+  check_out?: Day | null;
+  page?: number;
+  page_size?: number;
+};
 
-/** The filters the API understands, taken from its own definition. */
-export type ListingQuery = NonNullable<
-  operations["get_listings_api_listings_get"]["parameters"]["query"]
->;
+export function getListings(filters: Filters) {
+  // { location: "Goa", page: 1 } becomes "location=Goa&page=1". Empty filters are left out.
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) {
+    if (value) params.set(name, String(value));
+  }
+  return getJson<ListingPage>(`/api/listings?${params}`);
+}
 
-export const getListings = (query: ListingQuery) => getJson<ListingPage>("/api/listings", query);
+export function getListing(id: number) {
+  return getJson<ListingDetail>(`/api/listings/${id}`);
+}
 
-export const getListing = (id: number) => getJson<ListingDetail>(`/api/listings/${id}`);
+export function getReviews(id: number, pageSize: number) {
+  return getJson<ReviewPage>(`/api/listings/${id}/reviews?page_size=${pageSize}`);
+}
 
-export const getReviews = (id: number, pageSize: number) =>
-  getJson<ReviewPage>(`/api/listings/${id}/reviews`, { page_size: pageSize });
+/** The nights that are already taken. */
+export function getBookedNights(id: number) {
+  return getJson<Day[]>(`/api/listings/${id}/booked-nights`);
+}
 
-export const getBookedNights = (id: number) => getJson<Day[]>(`/api/listings/${id}/booked-nights`);
-
-export const getQuote = (id: number, checkIn: Day, checkOut: Day) =>
-  getJson<Price>(`/api/listings/${id}/quote`, { check_in: checkIn, check_out: checkOut });
+/** What these dates cost, or an error if they can't be booked. */
+export function getQuote(id: number, checkIn: Day, checkOut: Day) {
+  return getJson<Price>(`/api/listings/${id}/quote?check_in=${checkIn}&check_out=${checkOut}`);
+}

@@ -1,4 +1,4 @@
-import type { ListingDetail } from "@/lib/api/listings";
+import type { ListingDetail } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 
 /**

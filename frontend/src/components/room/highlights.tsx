@@ -1,5 +1,5 @@
 import { Medal } from "lucide-react";
-import type { ListingDetail } from "@/lib/api/listings";
+import type { ListingDetail } from "@/lib/api/types";
 import { AMENITY_ICONS } from "./amenity-icons";
 
 // The most useful facts about a home, best first.

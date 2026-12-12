@@ -1,8 +1,8 @@
 "use client";
 
 import { DateRangeCalendar } from "@/components/ui/date-range-calendar";
-import { ClearDates, StayTitle } from "./booking-card";
 import { useStay } from "./stay-context";
+import { ClearDates, StayTitle } from "./stay-title";
 
 /** The calendar in the middle of the page. Taken nights are crossed out. */
 export function Availability() {

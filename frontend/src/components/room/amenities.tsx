@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import type { ListingDetail } from "@/lib/api/listings";
+import type { ListingDetail } from "@/lib/api/types";
 import { AMENITY_ICONS } from "./amenity-icons";
 
 const SHOWN = 8;

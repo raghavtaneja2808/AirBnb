@@ -3,7 +3,7 @@
 import { Heart, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import type { ListingCardData } from "@/lib/api/listings";
+import type { ListingCardData } from "@/lib/api/types";
 import { countNights } from "@/lib/dates";
 import { formatPrice, plural } from "@/lib/format";
 import { NO_GUESTS, searchParams, type Guests } from "@/lib/search";

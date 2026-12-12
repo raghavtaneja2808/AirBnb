@@ -6,7 +6,8 @@ import { cache } from "react";
 import { Amenities } from "@/components/room/amenities";
 import { Availability } from "@/components/room/availability";
 import { BookingBar } from "@/components/room/booking-bar";
-import { BookingCard, FeesNote } from "@/components/room/booking-card";
+import { BookingCard } from "@/components/room/booking-card";
+import { FeesNote } from "@/components/room/fees-note";
 import { Highlights } from "@/components/room/highlights";
 import { HostCard } from "@/components/room/host-card";
 import { Laurels } from "@/components/room/laurels";
@@ -21,7 +22,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { ShowMore } from "@/components/ui/show-more";
 import { Stars } from "@/components/ui/stars";
 import { ApiError } from "@/lib/api/client";
-import { getBookedNights, getListing, getReviews, type Photo } from "@/lib/api/listings";
+import { getBookedNights, getListing, getReviews } from "@/lib/api/listings";
+import type { Photo } from "@/lib/api/types";
 import { plural, timeSince } from "@/lib/format";
 
 /** cache() shares one request between generateMetadata and the page. */

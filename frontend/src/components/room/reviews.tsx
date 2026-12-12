@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import type { ListingDetail, ReviewPage } from "@/lib/api/listings";
+import type { ListingDetail, ReviewPage } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 import { AllReviews } from "./all-reviews";
 import { Laurels } from "./laurels";

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ListingCard } from "@/components/listing/listing-card";
 import { Pagination } from "@/components/listing/pagination";
 import { getListings } from "@/lib/api/listings";
+import { plural } from "@/lib/format";
 import { guestCount, parseSearch, searchParams as toParams, toUrlParams } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Search homes | Stays" };
@@ -13,7 +14,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
   const url = toUrlParams(await searchParams);
   const search = parseSearch(url);
   const { location, checkIn, checkOut, guests } = search;
-  const page = Math.min(Math.max(Math.trunc(Number(url.get("page"))) || 1, 1), 1000);
+  const page = readPage(url.get("page"));
 
   const result = await getListings({
     location: location || undefined,
@@ -24,7 +25,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
     page_size: PAGE_SIZE,
   });
 
-  const homes = `${result.total} ${result.total === 1 ? "home" : "homes"}`;
+  const homes = plural(result.total, "home");
 
   function hrefFor(target: number) {
     const params = toParams(search);
@@ -62,4 +63,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
       <Pagination page={page} pages={result.pages} hrefFor={hrefFor} />
     </div>
   );
+}
+
+/** The page number in the URL. Anything that isn't a real page number means page 1. */
+function readPage(text: string | null): number {
+  const page = Number(text);
+  return Number.isInteger(page) && page >= 1 && page <= 1000 ? page : 1;
 }

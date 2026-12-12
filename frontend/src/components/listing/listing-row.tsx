@@ -3,7 +3,7 @@
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import type { ListingCardData } from "@/lib/api/listings";
+import type { ListingCardData } from "@/lib/api/types";
 import { ListingCard } from "./listing-card";
 
 type Props = {

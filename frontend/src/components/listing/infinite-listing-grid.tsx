@@ -2,7 +2,8 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { getListings, type ListingPage } from "@/lib/api/listings";
+import { getListings } from "@/lib/api/listings";
+import type { ListingPage } from "@/lib/api/types";
 import { CardSkeleton } from "./card-skeleton";
 import { ListingCard } from "./listing-card";
 

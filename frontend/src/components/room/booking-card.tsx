@@ -1,16 +1,16 @@
 "use client";
 
 import { ChevronDown, X } from "lucide-react";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { GuestPicker } from "@/components/search/guest-picker";
 import { DateRangeCalendar } from "@/components/ui/date-range-calendar";
-import { countNights, formatDay, type Day } from "@/lib/dates";
+import { formatDay, type Day } from "@/lib/dates";
 import { plural } from "@/lib/format";
 import { describeGuests } from "@/lib/search";
 import { PriceDetails, PriceHeading } from "./price";
 import { ReserveButton } from "./reserve-button";
 import { useStay } from "./stay-context";
+import { ClearDates, StayTitle } from "./stay-title";
 
 /** The card that follows you down the page on larger screens. */
 export function BookingCard() {
@@ -233,53 +233,4 @@ function DateField({
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return <span className="block text-[10px] leading-3 font-bold uppercase">{children}</span>;
-}
-
-/** Above the booking card, so nobody expects extra costs at checkout. */
-export function FeesNote() {
-  return (
-    <p className="flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-4 leading-5 font-medium shadow-search">
-      <Image src="/icons/tag.webp" alt="" width={24} height={24} unoptimized />
-      Prices include all fees
-    </p>
-  );
-}
-
-/** The heading above a calendar. It tells the visitor what to pick next. */
-export function StayTitle() {
-  const { listing, stay } = useStay();
-  const { checkIn, checkOut } = stay;
-  const nights = checkIn && checkOut ? countNights(checkIn, checkOut) : 0;
-  const long = { day: "numeric", month: "short", year: "numeric" } as const;
-
-  return (
-    <>
-      <h2 className="text-[22px] leading-[26px] font-medium">
-        {nights
-          ? `${plural(nights, "night")} in ${listing.city}`
-          : checkIn
-            ? "Select checkout date"
-            : "Select check-in date"}
-      </h2>
-      <p className="mt-2 text-muted">
-        {checkIn && checkOut
-          ? `${formatDay(checkIn, long)} – ${formatDay(checkOut, long)}`
-          : "Add your travel dates for exact pricing"}
-      </p>
-    </>
-  );
-}
-
-export function ClearDates() {
-  const { stay, setStay } = useStay();
-  return (
-    <button
-      type="button"
-      disabled={!stay.checkIn}
-      onClick={() => setStay({ checkIn: null, checkOut: null })}
-      className="rounded-lg px-3 py-2 font-medium underline enabled:hover:bg-surface disabled:text-[#c1c1c1]"
-    >
-      Clear dates
-    </button>
-  );
 }

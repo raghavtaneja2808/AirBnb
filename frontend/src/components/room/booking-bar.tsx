@@ -5,10 +5,10 @@ import { GuestPicker } from "@/components/search/guest-picker";
 import { DateRangeCalendar } from "@/components/ui/date-range-calendar";
 import { Dialog } from "@/components/ui/dialog";
 import { formatStay } from "@/lib/dates";
-import { ClearDates, StayTitle } from "./booking-card";
 import { PriceDetails, PriceHeading } from "./price";
 import { ReserveButton } from "./reserve-button";
 import { useStay } from "./stay-context";
+import { ClearDates, StayTitle } from "./stay-title";
 
 /** Phones and tablets: the price and the Reserve button, always at the bottom of the screen. */
 export function BookingBar() {

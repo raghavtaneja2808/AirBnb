@@ -1,4 +1,5 @@
 import { isDay, todayInIndia } from "./dates.ts";
+import { plural } from "./format.ts";
 import { canCheckIn, canCheckOut, type Stay } from "./stay-rules.ts";
 
 export type Guests = { adults: number; children: number; infants: number; pets: number };
@@ -9,10 +10,11 @@ export const NO_GUESTS: Guests = { adults: 0, children: 0, infants: 0, pets: 0 }
 
 /** Next.js gives a page its URL parameters as an object. Repeated ones, such as ?a=1&a=2, are skipped. */
 export function toUrlParams(query: Record<string, string | string[] | undefined>): URLSearchParams {
-  const pairs = Object.entries(query).filter(
-    (pair): pair is [string, string] => typeof pair[1] === "string",
-  );
-  return new URLSearchParams(pairs);
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) {
+    if (typeof value === "string") params.set(name, value);
+  }
+  return params;
 }
 
 /** Read a search from the URL. Anything invalid is ignored: people edit URLs and open old links. */
@@ -68,12 +70,11 @@ export function fitGuests(guests: Guests, maxGuests: number, petsAllowed: boolea
   return { ...guests, adults, children, pets: petsAllowed ? guests.pets : 0 };
 }
 
+/** "2 guests, 1 infant", or nothing at all if nobody was chosen. */
 export function describeGuests(guests: Guests): string {
-  const part = (count: number, word: string) =>
-    count > 0 ? [`${count} ${word}${count > 1 ? "s" : ""}`] : [];
-  return [
-    ...part(guestCount(guests), "guest"),
-    ...part(guests.infants, "infant"),
-    ...part(guests.pets, "pet"),
-  ].join(", ");
+  const parts: string[] = [];
+  if (guestCount(guests) > 0) parts.push(plural(guestCount(guests), "guest"));
+  if (guests.infants > 0) parts.push(plural(guests.infants, "infant"));
+  if (guests.pets > 0) parts.push(plural(guests.pets, "pet"));
+  return parts.join(", ");
 }

@@ -1,7 +1,7 @@
 import { Avatar } from "@/components/ui/avatar";
 import { ShowMore } from "@/components/ui/show-more";
 import { Stars } from "@/components/ui/stars";
-import type { Review } from "@/lib/api/listings";
+import type { Review } from "@/lib/api/types";
 import { formatMonth, timeSince } from "@/lib/format";
 
 export function ReviewList({ reviews, className = "" }: { reviews: Review[]; className?: string }) {

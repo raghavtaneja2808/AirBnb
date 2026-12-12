@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import type { Photo } from "@/lib/api/listings";
+import type { Photo } from "@/lib/api/types";
 
 /**
  * Where the card is shown:
