@@ -18,8 +18,10 @@ from app.services.pricing import Price
 
 router = APIRouter(prefix="/api/listings", tags=["listings"])
 
-Read = Annotated[Session, Depends(read_session)]
-# SQLite can't look up a number larger than this.
+# Annotated[type, extra] attaches instructions for FastAPI to a type. These two are used by
+# almost every function below, so they get a short name.
+Read = Annotated[Session, Depends(read_session)]  # FastAPI opens a session and passes it in
+# The upper limit is there because SQLite can't look up a larger number.
 ListingId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
@@ -51,4 +53,5 @@ def get_booked_nights(session: Read, listing_id: ListingId) -> list[date]:
 @router.get("/{listing_id}/quote")
 def get_quote(session: Read, listing_id: ListingId, check_in: date, check_out: date) -> Price:
     """The price of a stay. Only the server calculates prices; the website just shows them."""
-    return quote_stay(session, find_listing(session, listing_id), check_in, check_out)
+    listing = find_listing(session, listing_id)
+    return quote_stay(session, listing, check_in, check_out)

@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { useStay } from "./stay-context";
 
+type Props = { onPickDates: () => void; className?: string };
+
 /** "Check availability" until there are dates, then "Reserve". */
-export function ReserveButton({
-  onPickDates,
-  className = "",
-}: {
-  onPickDates: () => void;
-  className?: string;
-}) {
+export function ReserveButton({ onPickDates, className = "" }: Props) {
   const { price, isLoadingPrice, priceError } = useStay();
   const style = `cta block rounded-full px-6 py-3.5 text-center text-base leading-5 font-medium text-white ${className}`;
 
@@ -21,6 +17,10 @@ export function ReserveButton({
       </Link>
     );
   }
+
+  let text = "Check availability";
+  if (priceError) text = "Change dates";
+  if (isLoadingPrice) text = "Checking…";
   return (
     <button
       type="button"
@@ -28,7 +28,7 @@ export function ReserveButton({
       disabled={isLoadingPrice}
       className={`${style} disabled:opacity-60`}
     >
-      {isLoadingPrice ? "Checking…" : priceError ? "Change dates" : "Check availability"}
+      {text}
     </button>
   );
 }

@@ -4,6 +4,9 @@ import { countNights, formatDay } from "@/lib/dates";
 import { plural } from "@/lib/format";
 import { useStay } from "./stay-context";
 
+// "20 Dec 2026"
+const DATE_STYLE: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+
 /** The heading above a calendar. It tells the visitor what to pick next. */
 export function StayTitle() {
   const { listing, stay } = useStay();
@@ -15,9 +18,8 @@ export function StayTitle() {
     title = "Select checkout date";
   }
   if (checkIn && checkOut) {
-    const long = { day: "numeric", month: "short", year: "numeric" } as const;
     title = `${plural(countNights(checkIn, checkOut), "night")} in ${listing.city}`;
-    text = `${formatDay(checkIn, long)} – ${formatDay(checkOut, long)}`;
+    text = `${formatDay(checkIn, DATE_STYLE)} – ${formatDay(checkOut, DATE_STYLE)}`;
   }
 
   return (

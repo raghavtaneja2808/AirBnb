@@ -1,6 +1,6 @@
 """The rules for creating and cancelling a booking."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 from sqlalchemy import delete, select
@@ -29,7 +29,12 @@ class BookingRequest:
 
 def nights_between(check_in: date, check_out: date) -> list[date]:
     """20 to 23 December gives the nights of the 20th, 21st and 22nd."""
-    return [check_in + timedelta(days=i) for i in range((check_out - check_in).days)]
+    nights = []
+    night = check_in
+    while night < check_out:
+        nights.append(night)
+        night += timedelta(days=1)
+    return nights
 
 
 def check_stay_dates(check_in: date, check_out: date) -> None:
@@ -37,7 +42,8 @@ def check_stay_dates(check_in: date, check_out: date) -> None:
         raise AppError(422, "invalid_dates", "Check-in can't be in the past.")
     if check_in > today() + timedelta(days=MAX_DAYS_AHEAD):
         raise AppError(422, "invalid_dates", "You can book up to a year ahead.")
-    if not 1 <= (check_out - check_in).days <= MAX_NIGHTS:
+    nights = (check_out - check_in).days
+    if nights < 1 or nights > MAX_NIGHTS:
         raise AppError(422, "invalid_dates", f"Stays can be 1 to {MAX_NIGHTS} nights.")
 
 
@@ -45,13 +51,14 @@ def quote_stay(session: Session, listing: Listing, check_in: date, check_out: da
     """The price of a stay, or an error if it can't be booked. Checkout uses the same checks."""
     check_stay_dates(check_in, check_out)
     nights = nights_between(check_in, check_out)
-    taken = session.scalar(
-        select(BookedNight.night)
-        .where(BookedNight.listing_id == listing.id, BookedNight.night.in_(nights))
-        .limit(1)
+
+    query = select(BookedNight.night).where(
+        BookedNight.listing_id == listing.id, BookedNight.night.in_(nights)
     )
-    if taken:
+    booked_night = session.scalar(query.limit(1))  # one is enough to refuse the stay
+    if booked_night:
         raise dates_unavailable()
+
     return calculate_price(listing.nightly_price, listing.cleaning_fee, len(nights))
 
 
@@ -59,10 +66,8 @@ def insert_booking(session: Session, booking: Booking) -> None:
     """Save a booking and block its nights. The seed script uses this too."""
     session.add(booking)
     session.flush()  # sends the INSERT now, so that booking.id exists
-    session.add_all(
-        BookedNight(listing_id=booking.listing_id, night=night, booking_id=booking.id)
-        for night in nights_between(booking.check_in, booking.check_out)
-    )
+    for night in nights_between(booking.check_in, booking.check_out):
+        session.add(BookedNight(listing_id=booking.listing_id, night=night, booking_id=booking.id))
     session.flush()
 
 
@@ -72,7 +77,7 @@ def create_booking(
     try:
         # begin() starts the transaction. Leaving the block saves it; an error undoes it.
         with write_session.begin() as session:
-            return _create_booking(session, guest_id, request)
+            return _check_and_save(session, guest_id, request)
     except IntegrityError as error:
         # Safety net: the primary key refused a night that is already booked.
         if "booked_nights" in str(error.orig):
@@ -80,13 +85,12 @@ def create_booking(
         raise
 
 
-def _create_booking(session: Session, guest_id: int, request: BookingRequest) -> Booking:
+def _check_and_save(session: Session, guest_id: int, request: BookingRequest) -> Booking:
     # 1. Is this a repeat of a request we already handled?
-    earlier = session.scalar(
-        select(Booking).where(
-            Booking.guest_id == guest_id, Booking.request_key == request.request_key
-        )
+    query = select(Booking).where(
+        Booking.guest_id == guest_id, Booking.request_key == request.request_key
     )
+    earlier = session.scalar(query)
     if earlier:
         return _answer_repeat(earlier, request)
 
@@ -94,7 +98,7 @@ def _create_booking(session: Session, guest_id: int, request: BookingRequest) ->
     listing = find_listing(session, request.listing_id)
     if listing.host_id == guest_id:
         raise AppError(403, "own_listing", "You can't book your own home.")
-    if not 1 <= request.guest_count <= listing.max_guests:
+    if request.guest_count < 1 or request.guest_count > listing.max_guests:
         raise AppError(422, "too_many_guests", f"This home sleeps {listing.max_guests}.")
 
     # 3. Are the dates allowed and all the nights free?
@@ -112,7 +116,11 @@ def _create_booking(session: Session, guest_id: int, request: BookingRequest) ->
         check_out=request.check_out,
         guest_count=request.guest_count,
         request_key=request.request_key,
-        **asdict(price),
+        nights=price.nights,
+        nightly_price=price.nightly_price,
+        cleaning_fee=price.cleaning_fee,
+        service_fee=price.service_fee,
+        total_price=price.total_price,
     )
     insert_booking(session, booking)
     return booking

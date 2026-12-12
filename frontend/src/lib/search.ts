@@ -19,10 +19,6 @@ export function toUrlParams(query: Record<string, string | string[] | undefined>
 
 /** Read a search from the URL. Anything invalid is ignored: people edit URLs and open old links. */
 export function parseSearch(params: URLSearchParams): Search {
-  const count = (name: string) => {
-    const value = Number(params.get(name));
-    return Number.isInteger(value) && value > 0 ? Math.min(value, MAX_GUESTS) : 0;
-  };
   const checkIn = params.get("check_in") ?? "";
   const checkOut = params.get("check_out") ?? "";
   const hasDates =
@@ -36,12 +32,19 @@ export function parseSearch(params: URLSearchParams): Search {
     checkIn: hasDates ? checkIn : null,
     checkOut: hasDates ? checkOut : null,
     guests: {
-      adults: count("adults"),
-      children: count("children"),
-      infants: count("infants"),
-      pets: count("pets"),
+      adults: readCount(params.get("adults")),
+      children: readCount(params.get("children")),
+      infants: readCount(params.get("infants")),
+      pets: readCount(params.get("pets")),
     },
   };
+}
+
+/** "2" becomes 2. Anything that isn't a whole number above zero becomes 0. */
+function readCount(text: string | null): number {
+  const count = Number(text);
+  if (!Number.isInteger(count) || count < 1) return 0;
+  return Math.min(count, MAX_GUESTS);
 }
 
 /** The opposite of parseSearch. Empty fields are left out to keep URLs short. */

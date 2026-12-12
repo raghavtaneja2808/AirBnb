@@ -2,30 +2,40 @@
 
 import { Search } from "lucide-react";
 import Image from "next/image";
-import type { Ref } from "react";
-import { formatStay } from "@/lib/dates";
+import { useEffect, useRef } from "react";
 import { describeGuests, type Search as SearchValues } from "@/lib/search";
+import { describeDates } from "./describe-dates";
 import type { SearchField } from "./search-bar";
 
 type Props = {
-  ref: Ref<HTMLDivElement>;
   search: SearchValues;
   isVisible: boolean;
   onOpen: (field: SearchField) => void;
+  onWidthChange: (width: number) => void;
 };
 
 /** The small "Anywhere | Anytime | Add guests" bar. The header draws the white shape behind it. */
-export function CompactSearch({ ref, search, isVisible, onOpen }: Props) {
-  const { checkIn, checkOut, guests, location } = search;
+export function CompactSearch({ search, isVisible, onOpen, onWidthChange }: Props) {
+  const bar = useRef<HTMLDivElement>(null);
+
+  // This bar is as wide as its text, which changes with the search. Tell the header how wide.
+  useEffect(() => {
+    const element = bar.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => onWidthChange(element.offsetWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [onWidthChange]);
+
   const fields: { name: SearchField; text: string }[] = [
-    { name: "where", text: location ? `Homes in ${location}` : "Anywhere" },
-    { name: "when", text: checkIn && checkOut ? formatStay(checkIn, checkOut) : "Anytime" },
-    { name: "who", text: describeGuests(guests) || "Add guests" },
+    { name: "where", text: search.location ? `Homes in ${search.location}` : "Anywhere" },
+    { name: "when", text: describeDates(search) || "Anytime" },
+    { name: "who", text: describeGuests(search.guests) || "Add guests" },
   ];
 
   return (
     <div
-      ref={ref}
+      ref={bar}
       inert={!isVisible}
       className={`absolute top-1/2 left-1/2 flex h-12 w-max -translate-1/2 items-center pr-2 pl-3 ${
         isVisible

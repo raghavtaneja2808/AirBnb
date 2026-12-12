@@ -15,15 +15,18 @@ export default async function HomePage() {
 
   return (
     <>
-      {rows.map((row, index) => (
-        <ListingRow
-          key={ROW_CITIES[index]}
-          title={`Popular homes in ${ROW_CITIES[index]}`}
-          href={`/s?location=${ROW_CITIES[index]}`}
-          listings={row.items}
-          eager={index < 2}
-        />
-      ))}
+      {rows.map((row, index) => {
+        const city = ROW_CITIES[index];
+        return (
+          <ListingRow
+            key={city}
+            title={`Popular homes in ${city}`}
+            href={`/s?location=${city}`}
+            listings={row.items}
+            eager={index < 2}
+          />
+        );
+      })}
       <InfiniteListingGrid title="More homes to explore" firstPage={firstPage} pageSize={PAGE_SIZE} />
     </>
   );

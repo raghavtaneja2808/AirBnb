@@ -18,32 +18,37 @@ def write_session(engine):
     return make_write_session(engine)
 
 
+def make_home() -> Listing:
+    """A home for 4 at 5,000 rupees a night, owned by user 1."""
+    return Listing(
+        host_id=1,
+        title="Sea view villa",
+        description="Close to the beach.",
+        property_type="Villa",
+        room_type="entire_home",
+        category="beach",
+        city="Goa",
+        state="Goa",
+        lat=15.54321,
+        lng=73.81234,
+        max_guests=4,
+        bedrooms=2,
+        beds=2,
+        bathrooms=2,
+        nightly_price=500_000,
+        cleaning_fee=100_000,
+    )
+
+
 @pytest.fixture
 def home(write_session) -> Listing:
-    """A home for 4 at 5,000 rupees a night. User 1 is the host; users 2 to 21 are guests."""
+    """A saved home. User 1 is the host; users 2 to 21 are guests."""
     with write_session.begin() as session:
         session.add_all(
             User(id=n, name=f"User {n}", email=f"user{n}@example.com", password_hash="-")
             for n in range(1, 22)
         )
         session.flush()
-        listing = Listing(
-            host_id=1,
-            title="Sea view villa",
-            description="Close to the beach.",
-            property_type="Villa",
-            room_type="entire_home",
-            category="beach",
-            city="Goa",
-            state="Goa",
-            lat=15.54321,
-            lng=73.81234,
-            max_guests=4,
-            bedrooms=2,
-            beds=2,
-            bathrooms=2,
-            nightly_price=500_000,
-            cleaning_fee=100_000,
-        )
+        listing = make_home()
         session.add(listing)
     return listing

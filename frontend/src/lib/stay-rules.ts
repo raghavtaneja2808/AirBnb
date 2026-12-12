@@ -28,9 +28,9 @@ export function canCheckOut(day: Day, checkIn: Day, bookedNights = NO_NIGHTS): b
 
 /** What happens when the visitor clicks a day in the calendar. */
 export function pickDay(stay: Stay, day: Day, bookedNights: ReadonlySet<Day>): Stay {
-  const isChoosingCheckOut = stay.checkIn !== null && stay.checkOut === null;
-  if (isChoosingCheckOut && canCheckOut(day, stay.checkIn!, bookedNights)) {
-    return { checkIn: stay.checkIn, checkOut: day };
+  const { checkIn, checkOut } = stay;
+  if (checkIn && !checkOut && canCheckOut(day, checkIn, bookedNights)) {
+    return { checkIn, checkOut: day };
   }
   return { checkIn: day, checkOut: null };
 }

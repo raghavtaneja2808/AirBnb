@@ -39,10 +39,14 @@ export function addMonths(month: string, count: number): string {
 
 /** The days of a month, with a null for each empty square before the 1st (weeks start on Sunday). */
 export function monthSquares(month: string): (Day | null)[] {
-  const first = `${month}-01`;
-  const length = countNights(first, `${addMonths(month, 1)}-01`);
-  const blanks = Array<null>(toDate(first).getUTCDay()).fill(null);
-  return [...blanks, ...Array.from({ length }, (_, index) => addDays(first, index))];
+  const firstDay = `${month}-01`;
+  const nextMonth = `${addMonths(month, 1)}-01`;
+  const blanks = toDate(firstDay).getUTCDay(); // 0 for a Sunday, 6 for a Saturday
+
+  const squares: (Day | null)[] = [];
+  for (let i = 0; i < blanks; i++) squares.push(null);
+  for (let day = firstDay; day < nextMonth; day = addDays(day, 1)) squares.push(day);
+  return squares;
 }
 
 /** formatDay("2026-12-20", { day: "numeric", month: "short" }) gives "20 Dec". */
@@ -52,9 +56,8 @@ export function formatDay(day: Day, options: Intl.DateTimeFormatOptions): string
 
 /** "20-23 Dec" or "30 Dec - 2 Jan". */
 export function formatStay(checkIn: Day, checkOut: Day): string {
-  const short = { day: "numeric", month: "short" } as const;
-  const sameMonth = checkIn.slice(0, 7) === checkOut.slice(0, 7);
-  return sameMonth
-    ? `${Number(checkIn.slice(8))}–${formatDay(checkOut, short)}`
-    : `${formatDay(checkIn, short)} – ${formatDay(checkOut, short)}`;
+  const short: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  const isSameMonth = checkIn.slice(0, 7) === checkOut.slice(0, 7);
+  if (isSameMonth) return `${Number(checkIn.slice(8))}–${formatDay(checkOut, short)}`;
+  return `${formatDay(checkIn, short)} – ${formatDay(checkOut, short)}`;
 }

@@ -19,9 +19,9 @@ const YEAR = 365.25 * 24 * 60 * 60 * 1000;
 /** How long ago something was, such as "3 years" or "5 months". */
 export function timeSince(timestamp: string): string {
   const years = (Date.now() - new Date(timestamp).getTime()) / YEAR;
-  return years >= 1
-    ? plural(Math.floor(years), "year")
-    : plural(Math.max(1, Math.floor(years * 12)), "month");
+  if (years >= 1) return plural(Math.floor(years), "year");
+  const months = Math.floor(years * 12);
+  return plural(Math.max(months, 1), "month"); // never "0 months"
 }
 
 /** "2026-10-04T12:30:00Z" becomes "October 2026". */

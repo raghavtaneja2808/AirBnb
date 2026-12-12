@@ -1,56 +1,62 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
+import type { Map as LeafletMap } from "leaflet";
 import { useEffect, useRef } from "react";
+
+type Props = { lat: number; lng: number; label: string };
 
 /**
  * A map of the area around the home. The map library is large, so it is downloaded only when
  * the visitor gets close to this part of the page.
  */
-export function LocationMap({ lat, lng, label }: { lat: number; lng: number; label: string }) {
+export function LocationMap({ lat, lng, label }: Props) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let removeMap = () => {};
+    let map: LeafletMap | null = null;
     let isGone = false; // the visitor may leave while the library is still downloading
 
     const observer = new IntersectionObserver(
       async ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        const { circle, divIcon, map, marker, tileLayer } = await import("leaflet");
-        if (isGone) return;
+        const leaflet = await import("leaflet");
+        if (isGone || !box.current) return;
 
         // Scrolling the page past the map shouldn't zoom it, or drag it on a touch screen.
-        const view = map(box.current!, {
+        map = leaflet.map(box.current, {
           scrollWheelZoom: false,
           dragging: !window.matchMedia("(pointer: coarse)").matches,
-        }).setView([lat, lng], 14);
-        view.zoomControl.setPosition("topright");
-        tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        });
+        map.setView([lat, lng], 14);
+        map.zoomControl.setPosition("topright");
+
+        // The map pictures, then the pink circle, then the house in the middle.
+        leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 17,
           attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        }).addTo(view);
-        circle([lat, lng], {
+        }).addTo(map);
+        leaflet.circle([lat, lng], {
           radius: 800,
           stroke: false,
           fillColor: "#ff385c",
           fillOpacity: 0.15,
-        }).addTo(view);
-        marker([lat, lng], {
-          icon: divIcon({ className: "map-home", iconSize: [48, 48] }),
+        }).addTo(map);
+        leaflet.marker([lat, lng], {
+          icon: leaflet.divIcon({ className: "map-home", iconSize: [48, 48] }),
           interactive: false,
           keyboard: false,
-        }).addTo(view);
-        removeMap = () => view.remove();
+        }).addTo(map);
       },
-      { rootMargin: "400px" },
+      { rootMargin: "400px" }, // start a little before it comes into view
     );
-    observer.observe(box.current!);
+    if (box.current) observer.observe(box.current);
+
     return () => {
       isGone = true;
       observer.disconnect();
-      removeMap();
+      map?.remove();
     };
   }, [lat, lng]);
 

@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, LoaderCircle, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, type KeyboardEvent, type TouchEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
 import type { Photo } from "@/lib/api/types";
 
 type Props = {
@@ -14,22 +14,17 @@ type Props = {
 };
 
 /** One photo on black, with arrows, arrow keys and swiping. */
-export function SinglePhoto({
-  photos,
-  title,
-  index,
-  onChange,
-  onClose,
-}: Props) {
+export function SinglePhoto({ photos, title, index, onChange, onClose }: Props) {
   const viewer = useRef<HTMLDialogElement>(null);
-  const touchStart = useRef<number | null>(null);
+  const touchStart = useRef<number | null>(null); // where the finger landed, from the left
   const isFirst = index === 0;
   const isLast = index === photos.length - 1;
 
   // Its own <dialog> on top of the gallery's, so Escape closes only this one and the keyboard
   // focus goes back to the photo that was clicked.
   useEffect(() => {
-    if (!viewer.current!.open) viewer.current!.showModal();
+    const dialog = viewer.current;
+    if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
   function move(step: number) {
@@ -42,11 +37,18 @@ export function SinglePhoto({
     if (event.key === "ArrowRight") move(1);
   }
 
+  function onTouchStart(event: TouchEvent) {
+    // Two fingers are a pinch to zoom, not a swipe.
+    const isOneFinger = event.touches.length === 1;
+    touchStart.current = isOneFinger ? event.touches[0].clientX : null;
+  }
+
   /** Swipe left for the next photo and right for the one before. */
   function onTouchEnd(event: TouchEvent) {
     if (touchStart.current === null) return;
     const distance = event.changedTouches[0].clientX - touchStart.current;
-    if (Math.abs(distance) > 50) move(distance < 0 ? 1 : -1);
+    if (distance < -50) move(1);
+    if (distance > 50) move(-1);
   }
 
   return (
@@ -55,17 +57,14 @@ export function SinglePhoto({
       aria-label={`Photo ${index + 1} of ${photos.length}`}
       onKeyDown={onKeyDown}
       onClose={onClose}
-      onTouchStart={(event) => {
-        // Two fingers are a pinch to zoom, not a swipe.
-        touchStart.current = event.touches.length === 1 ? event.touches[0].clientX : null;
-      }}
+      onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       className="m-0 h-dvh max-h-none w-full max-w-none flex-col bg-black text-white open:flex"
     >
       <div className="grid h-20 shrink-0 grid-cols-3 items-center px-6">
         <button
           type="button"
-          onClick={() => viewer.current!.close()}
+          onClick={() => viewer.current?.close()}
           className="flex items-center gap-2 justify-self-start rounded-lg px-3 py-2 font-medium hover:bg-white/15"
         >
           <X size={16} /> Close
@@ -82,22 +81,22 @@ export function SinglePhoto({
           className="absolute inset-0 m-auto animate-spin text-white/50"
         />
         {/* The photos on either side load too, so the next one appears at once. */}
-        {photos.map(
-          (photo, i) =>
-            Math.abs(i - index) <= 1 && (
-              <Image
-                key={photo.id}
-                src={photo.url}
-                alt={`${title}, photo ${i + 1}`}
-                fill
-                sizes="100vw"
-                loading="eager"
-                className={`object-contain transition-opacity duration-300 ${
-                  i === index ? "" : "invisible opacity-0"
-                }`}
-              />
-            ),
-        )}
+        {photos.map((photo, i) => {
+          if (i < index - 1 || i > index + 1) return null;
+          return (
+            <Image
+              key={photo.id}
+              src={photo.url}
+              alt={`${title}, photo ${i + 1}`}
+              fill
+              sizes="100vw"
+              loading="eager"
+              className={`object-contain transition-opacity duration-300 ${
+                i === index ? "" : "invisible opacity-0"
+              }`}
+            />
+          );
+        })}
       </div>
       <SideButton label="Previous photo" side="left-6" disabled={isFirst} onClick={() => move(-1)}>
         <ChevronLeft size={20} />
@@ -109,19 +108,15 @@ export function SinglePhoto({
   );
 }
 
-function SideButton({
-  label,
-  side,
-  disabled,
-  onClick,
-  children,
-}: {
+type SideButtonProps = {
   label: string;
   side: string;
   disabled: boolean;
   onClick: () => void;
-  children: React.ReactNode;
-}) {
+  children: ReactNode;
+};
+
+function SideButton({ label, side, disabled, onClick, children }: SideButtonProps) {
   return (
     <button
       type="button"

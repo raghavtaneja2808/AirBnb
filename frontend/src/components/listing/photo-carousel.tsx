@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type UIEvent } from "react";
 import type { Photo } from "@/lib/api/types";
 
 /**
@@ -47,11 +47,21 @@ export function PhotoCarousel({ photos, shown, onShow, alt, href, eager, layout 
     element?.scrollBy({ left: step * element.clientWidth, behavior: "smooth" });
   }
 
+  function onScroll(event: UIEvent<HTMLDivElement>) {
+    const { scrollLeft, clientWidth } = event.currentTarget;
+    const index = Math.round(scrollLeft / clientWidth);
+    // Safari lets a swipe pull past the first and last photo, so keep the number in range.
+    const last = photos.length - 1;
+    onShow(Math.min(Math.max(index, 0), last));
+  }
+
   return (
     <div
       className="group/photos relative aspect-20/19 overflow-hidden rounded-card bg-divider"
       onMouseEnter={() => setInterested(true)}
-      onTouchStart={() => !inRow && setInterested(true)}
+      onTouchStart={() => {
+        if (!inRow) setInterested(true);
+      }}
       onFocus={() => setInterested(true)}
     >
       <div
@@ -59,12 +69,7 @@ export function PhotoCarousel({ photos, shown, onShow, alt, href, eager, layout 
         className={`no-scrollbar flex h-full snap-x snap-mandatory ${
           inRow ? "overflow-x-hidden" : "overflow-x-auto overscroll-x-contain"
         }`}
-        onScroll={(event) => {
-          const { scrollLeft, clientWidth } = event.currentTarget;
-          const index = Math.round(scrollLeft / clientWidth);
-          // Safari lets a swipe pull past the first and last photo, so keep the number in range.
-          onShow(Math.min(Math.max(index, 0), photos.length - 1));
-        }}
+        onScroll={onScroll}
       >
         {visible.map((photo, position) => (
           <Link
@@ -108,7 +113,9 @@ export function PhotoCarousel({ photos, shown, onShow, alt, href, eager, layout 
   );
 }
 
-function Arrow({ direction, onClick }: { direction: "left" | "right"; onClick: () => void }) {
+type ArrowProps = { direction: "left" | "right"; onClick: () => void };
+
+function Arrow({ direction, onClick }: ArrowProps) {
   const Icon = direction === "left" ? ChevronLeft : ChevronRight;
   return (
     <button

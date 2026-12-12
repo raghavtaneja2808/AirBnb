@@ -2,12 +2,11 @@
 
 import { Grip } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
-import { Dialog } from "@/components/ui/dialog";
-import type { Photo as PhotoInfo } from "@/lib/api/types";
-import { SinglePhoto } from "./single-photo";
+import { useState, type UIEvent } from "react";
+import type { Photo } from "@/lib/api/types";
+import { Gallery } from "./gallery";
 
-type Props = { photos: PhotoInfo[]; title: string };
+type Props = { photos: Photo[]; title: string };
 
 const COVER_SIZES = "(min-width: 1216px) 560px, (min-width: 744px) 50vw, 100vw";
 const SMALL_SIZES = "(min-width: 1216px) 280px, (min-width: 744px) 25vw, 100vw";
@@ -21,23 +20,26 @@ export function Photos({ photos, title }: Props) {
   const [shown, setShown] = useState(0); // which photo the phone strip is on
   // With fewer than five photos, the cover fills the whole mosaic.
   const inMosaic = photos.length >= 5 ? 5 : 1;
+  const coverStyle = inMosaic === 5 ? "sm:row-span-2 sm:col-span-2" : "sm:row-span-2 sm:col-span-4";
+
+  function onScroll(event: UIEvent<HTMLUListElement>) {
+    const strip = event.currentTarget;
+    setShown(Math.round(strip.scrollLeft / strip.clientWidth));
+  }
 
   return (
     <section id="photos" aria-label="Photos" className="relative scroll-mt-24 max-sm:-mx-6">
       <ul
         className="no-scrollbar flex aspect-4/3 snap-x snap-mandatory overflow-x-auto sm:grid sm:aspect-[1120/475] sm:grid-cols-4 sm:grid-rows-2 sm:gap-2 sm:overflow-hidden sm:rounded-xl"
-        onScroll={({ currentTarget }) =>
-          setShown(Math.round(currentTarget.scrollLeft / currentTarget.clientWidth))
-        }
+        onScroll={onScroll}
       >
         {photos.map((photo, index) => {
-          const coverSpan = inMosaic === 1 ? "sm:col-span-4" : "sm:col-span-2";
+          const isCover = index === 0;
+          const isInMosaic = index < inMosaic;
           return (
             <li
               key={photo.id}
-              className={`relative w-full shrink-0 snap-start bg-divider ${
-                index === 0 ? `sm:row-span-2 ${coverSpan}` : ""
-              } ${index >= inMosaic ? "sm:hidden" : ""}`}
+              className={`relative w-full shrink-0 snap-start bg-divider ${isCover ? coverStyle : ""} ${isInMosaic ? "" : "sm:hidden"}`}
             >
               <button
                 type="button"
@@ -45,12 +47,14 @@ export function Photos({ photos, title }: Props) {
                 onClick={() => setIsOpen(true)}
                 className="absolute inset-0 after:absolute after:inset-0 after:bg-black after:opacity-0 after:transition-opacity pointer-fine:hover:after:opacity-15"
               >
-                <Photo
+                <Image
                   src={photo.url}
                   alt={`${title}, photo ${index + 1}`}
-                  sizes={index === 0 ? COVER_SIZES : SMALL_SIZES}
-                  eager={index < inMosaic}
-                  isCover={index === 0}
+                  fill
+                  sizes={isCover ? COVER_SIZES : SMALL_SIZES}
+                  loading={isInMosaic ? "eager" : "lazy"}
+                  fetchPriority={isCover ? "high" : undefined}
+                  className="object-cover"
                 />
               </button>
             </li>
@@ -70,83 +74,5 @@ export function Photos({ photos, title }: Props) {
 
       <Gallery photos={photos} title={title} isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </section>
-  );
-}
-
-/** Every photo on one page. Clicking one shows it alone on black. */
-function Gallery({
-  photos,
-  title,
-  isOpen,
-  onClose,
-}: Props & { isOpen: boolean; onClose: () => void }) {
-  const [single, setSingle] = useState<number | null>(null);
-
-  function close() {
-    setSingle(null);
-    onClose();
-  }
-
-  return (
-    <Dialog title={`Photos of ${title}`} isOpen={isOpen} onClose={close} size="screen">
-      <ul className="mx-auto grid max-w-[720px] grid-cols-2 gap-2">
-        {photos.map((photo, index) => {
-          const isWide = index % 3 === 0; // one wide photo, then two smaller ones
-          return (
-            <li key={photo.id} className={isWide ? "col-span-2" : ""}>
-              <button
-                type="button"
-                aria-label={`Show photo ${index + 1} alone`}
-                onClick={() => setSingle(index)}
-                className={`relative block w-full bg-divider ${isWide ? "aspect-3/2" : "aspect-square"}`}
-              >
-                <Photo
-                  src={photo.url}
-                  alt={`${title}, photo ${index + 1}`}
-                  sizes={
-                    isWide ? "(min-width: 768px) 720px, 100vw" : "(min-width: 768px) 360px, 50vw"
-                  }
-                />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {single !== null && (
-        <SinglePhoto
-          photos={photos}
-          title={title}
-          index={single}
-          onChange={setSingle}
-          onClose={() => setSingle(null)}
-        />
-      )}
-    </Dialog>
-  );
-}
-
-function Photo({
-  src,
-  alt,
-  sizes,
-  eager = false,
-  isCover = false,
-}: {
-  src: string;
-  alt: string;
-  sizes: string;
-  eager?: boolean;
-  isCover?: boolean;
-}) {
-  return (
-    <Image
-      src={src}
-      alt={alt}
-      fill
-      sizes={sizes}
-      loading={eager ? "eager" : "lazy"}
-      fetchPriority={isCover ? "high" : undefined}
-      className="object-cover"
-    />
   );
 }

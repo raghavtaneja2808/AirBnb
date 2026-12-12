@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Google_Sans } from "next/font/google";
+import type { ReactNode } from "react";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -20,7 +21,8 @@ export const metadata: Metadata = {
   description: "Find and book places to stay. A demo project.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/** Wraps every page of the site. `children` is the page itself. */
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The attribute tells Next.js that links like #reviews scroll smoothly, but new pages should not.
     <html lang="en" data-scroll-behavior="smooth" className={`scroll-smooth ${googleSans.variable}`}>

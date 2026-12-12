@@ -9,6 +9,15 @@ import { formatPrice, plural } from "@/lib/format";
 import { NO_GUESTS, searchParams, type Guests } from "@/lib/search";
 import { PhotoCarousel, type CardLayout } from "./photo-carousel";
 
+type Props = {
+  listing: ListingCardData;
+  /** Load the photo at once. Use it only for cards visible without scrolling. */
+  eager?: boolean;
+  layout?: CardLayout;
+  /** From the search, so the visitor doesn't have to choose them again. */
+  guests?: Guests;
+};
+
 /**
  * One home. Its link carries the dates on the card and the photo the visitor is looking at, for
  * example /rooms/1599?check_in=2026-12-25&check_out=2026-12-27&photo_id=2480, so the home's page
@@ -17,26 +26,24 @@ import { PhotoCarousel, type CardLayout } from "./photo-carousel";
  * The home opens in a new tab, so the visitor keeps their place in the list.
  *
  * prefetch={false}: otherwise Next.js would request the page of every visible card in advance.
- *
- * `eager` loads the photo at once. Use it only for cards visible without scrolling.
  */
 export function ListingCard({
   listing,
   eager = false,
   layout = "grid",
   guests = NO_GUESTS,
-}: {
-  listing: ListingCardData;
-  eager?: boolean;
-  layout?: CardLayout;
-  /** From the search, so the visitor doesn't have to choose them again. */
-  guests?: Guests;
-}) {
+}: Props) {
   const [shown, setShown] = useState(0); // which photo is showing
   const { check_in: checkIn, check_out: checkOut, stay_price: stayPrice } = listing;
   const params = searchParams({ location: "", checkIn, checkOut, guests });
   params.set("photo_id", String(listing.photos[shown].id));
   const href = `/rooms/${listing.id}?${params}`;
+
+  let price = `${formatPrice(listing.nightly_price)} night`;
+  if (checkIn && checkOut && stayPrice !== null) {
+    const nights = plural(countNights(checkIn, checkOut), "night");
+    price = `${formatPrice(stayPrice)} for ${nights}`;
+  }
 
   return (
     <article className="relative">
@@ -73,9 +80,7 @@ export function ListingCard({
           <div className="-ml-[11px] flex flex-wrap gap-y-0.5 whitespace-nowrap">
             <p>
               <Dot />
-              {checkIn && checkOut && stayPrice !== null
-                ? `${formatPrice(stayPrice)} for ${plural(countNights(checkIn, checkOut), "night")}`
-                : `${formatPrice(listing.nightly_price)} night`}
+              {price}
             </p>
             {listing.rating !== null && (
               <p className="flex items-center">

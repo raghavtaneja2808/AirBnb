@@ -2,27 +2,26 @@
 
 import { Search as SearchIcon, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { DateRangeCalendar } from "@/components/ui/date-range-calendar";
-import { formatStay } from "@/lib/dates";
-import { describeGuests, parseSearch, searchParams, type Search } from "@/lib/search";
+import { describeGuests, NO_GUESTS, searchParams, type Search } from "@/lib/search";
+import { describeDates } from "./describe-dates";
 import { DestinationList } from "./destination-list";
 import { GuestPicker } from "./guest-picker";
 import type { SearchField } from "./search-bar";
+import { SearchSheetButton } from "./search-sheet-button";
+import { SearchSheetCard } from "./search-sheet-card";
+
+const EMPTY_SEARCH: Search = { location: "", checkIn: null, checkOut: null, guests: NO_GUESTS };
 
 /** Phones: one button that opens a full-screen search with three cards. */
 export function SearchSheet({ initial }: { initial: Search }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  // A draft: nothing changes on the page until the visitor presses Search.
   const [search, setSearch] = useState(initial);
   const [open, setOpen] = useState<SearchField>("where");
   const { checkIn, checkOut, guests, location } = search;
-  const dates = checkIn && checkOut ? formatStay(checkIn, checkOut) : "";
-
-  // What the closed button shows: the search in the URL, not the unfinished draft.
-  const searchedDates =
-    initial.checkIn && initial.checkOut ? formatStay(initial.checkIn, initial.checkOut) : "";
-  const summary = [searchedDates, describeGuests(initial.guests)].filter(Boolean).join(" · ");
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -32,25 +31,8 @@ export function SearchSheet({ initial }: { initial: Search }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => dialog.current?.showModal()}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-full border border-line bg-white font-medium shadow-search"
-      >
-        {initial.location || summary ? (
-          <span className="max-w-full truncate px-6 leading-[18px]">
-            {initial.location ? `Homes in ${initial.location}` : "Homes anywhere"}
-            <span className="block text-xs font-normal text-muted">
-              {summary || "Any dates · Add guests"}
-            </span>
-          </span>
-        ) : (
-          <>
-            <SearchIcon size={14} strokeWidth={3} aria-hidden="true" />
-            Start your search
-          </>
-        )}
-      </button>
+      {/* This shows the search in the URL, not the unfinished draft. */}
+      <SearchSheetButton search={initial} onClick={() => dialog.current?.showModal()} />
 
       <dialog
         ref={dialog}
@@ -68,7 +50,7 @@ export function SearchSheet({ initial }: { initial: Search }) {
               <X size={16} />
             </button>
 
-            <Card
+            <SearchSheetCard
               isOpen={open === "where"}
               title="Where?"
               label="Where"
@@ -85,6 +67,7 @@ export function SearchSheet({ initial }: { initial: Search }) {
               />
               <div className="-mx-4">
                 <DestinationList
+                  // Until the visitor types something new, suggest every city.
                   typed={location === initial.location ? "" : location}
                   onPick={(city) => {
                     setSearch({ ...search, location: city });
@@ -92,13 +75,13 @@ export function SearchSheet({ initial }: { initial: Search }) {
                   }}
                 />
               </div>
-            </Card>
+            </SearchSheetCard>
 
-            <Card
+            <SearchSheetCard
               isOpen={open === "when"}
               title="When's your trip?"
               label="When"
-              value={dates || "Add dates"}
+              value={describeDates(search) || "Add dates"}
               onOpen={() => setOpen("when")}
             >
               <DateRangeCalendar
@@ -108,9 +91,9 @@ export function SearchSheet({ initial }: { initial: Search }) {
                   if (stay.checkOut) setOpen("who");
                 }}
               />
-            </Card>
+            </SearchSheetCard>
 
-            <Card
+            <SearchSheetCard
               isOpen={open === "who"}
               title="Who's coming?"
               label="Who"
@@ -121,7 +104,7 @@ export function SearchSheet({ initial }: { initial: Search }) {
                 guests={guests}
                 onChange={(next) => setSearch({ ...search, guests: next })}
               />
-            </Card>
+            </SearchSheetCard>
           </div>
 
           <div className="flex items-center justify-between border-t border-line bg-white px-6 py-3">
@@ -129,7 +112,7 @@ export function SearchSheet({ initial }: { initial: Search }) {
               type="button"
               className="text-base font-medium underline"
               onClick={() => {
-                setSearch(parseSearch(new URLSearchParams()));
+                setSearch(EMPTY_SEARCH);
                 setOpen("where");
               }}
             >
@@ -146,40 +129,5 @@ export function SearchSheet({ initial }: { initial: Search }) {
         </form>
       </dialog>
     </>
-  );
-}
-
-function Card({
-  isOpen,
-  title,
-  label,
-  value,
-  onOpen,
-  children,
-}: {
-  isOpen: boolean;
-  title: string;
-  label: string;
-  value: string;
-  onOpen: () => void;
-  children: ReactNode;
-}) {
-  if (!isOpen) {
-    return (
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex w-full items-center justify-between rounded-2xl bg-white p-5 font-medium shadow-float"
-      >
-        <span className="text-muted">{label}</span>
-        {value}
-      </button>
-    );
-  }
-  return (
-    <section className="rounded-3xl bg-white p-6 shadow-panel">
-      <h2 className="mb-4 text-[22px] leading-[26px] font-bold">{title}</h2>
-      {children}
-    </section>
   );
 }

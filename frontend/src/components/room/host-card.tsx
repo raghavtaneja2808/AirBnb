@@ -1,10 +1,12 @@
 import { Medal, Star } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import type { ListingDetail } from "@/lib/api/types";
+import type { Host } from "@/lib/api/types";
 import { timeSince } from "@/lib/format";
 
-export function HostCard({ host }: Pick<ListingDetail, "host">) {
+export function HostCard({ host }: { host: Host }) {
+  // "3 years" is shown as a large 3 above the words "Years hosting".
   const [time, unit] = timeSince(host.joined_at).split(" ");
+  const capitalUnit = unit[0].toUpperCase() + unit.slice(1);
 
   return (
     <section className="border-b border-line py-8 sm:py-12">
@@ -25,7 +27,7 @@ export function HostCard({ host }: Pick<ListingDetail, "host">) {
               label={host.rating_count === 1 ? "Review" : "Reviews"}
             />
             {host.rating !== null && <Stat value={host.rating.toFixed(2)} label="Rating" star />}
-            <Stat value={time} label={`${unit[0].toUpperCase()}${unit.slice(1)} hosting`} />
+            <Stat value={time} label={`${capitalUnit} hosting`} />
           </dl>
         </div>
 
@@ -51,15 +53,9 @@ export function HostCard({ host }: Pick<ListingDetail, "host">) {
   );
 }
 
-function Stat({
-  value,
-  label,
-  star = false,
-}: {
-  value: string | number;
-  label: string;
-  star?: boolean;
-}) {
+type StatProps = { value: string | number; label: string; star?: boolean };
+
+function Stat({ value, label, star = false }: StatProps) {
   return (
     <div className="flex flex-col-reverse py-3 first:pt-0 last:pb-0">
       <dt className="text-xs leading-4 font-medium">{label}</dt>

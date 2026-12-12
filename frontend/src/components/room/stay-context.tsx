@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { getQuote } from "@/lib/api/listings";
 import type { ListingDetail, Price } from "@/lib/api/types";
 import type { Day } from "@/lib/dates";
@@ -11,7 +11,7 @@ import type { Stay } from "@/lib/stay-rules";
 
 type StayContextValue = {
   listing: ListingDetail;
-  bookedNights: ReadonlySet<Day>;
+  bookedNights: Set<Day>;
   petsAllowed: boolean;
   stay: Stay;
   setStay: (stay: Stay) => void;
@@ -26,65 +26,74 @@ type StayContextValue = {
 
 const StayContext = createContext<StayContextValue | null>(null);
 
+type Props = { listing: ListingDetail; bookedNights: Day[]; children: ReactNode };
+
 /**
  * Shares the chosen dates and guests with the calendar, the booking card and the two bars.
  *
- * Every choice is also written to the URL, so a refresh or a shared link shows the same stay.
+ * The choice lives in React state, because the URL alone updates too slowly and loses quick taps.
+ * It starts from the URL and is written back to it, so a refresh or a shared link shows the same
+ * stay.
  */
-export function StayProvider({
-  listing,
-  bookedNights,
-  children,
-}: {
-  listing: ListingDetail;
-  bookedNights: Day[];
-  children: ReactNode;
-}) {
-  const params = new URLSearchParams(useSearchParams());
-  const [{ stay, guests }, setChoice] = useState(() => readChoice(params, listing));
-  const booked = useMemo(() => new Set(bookedNights), [bookedNights]);
+export function StayProvider({ listing, bookedNights, children }: Props) {
+  const urlParams = useSearchParams();
+  const [choice, setChoice] = useState(() => readChoice(urlParams, listing));
+  const { stay, guests } = choice;
   const { checkIn, checkOut } = stay;
   const hasDates = checkIn !== null && checkOut !== null;
 
+  // The Back and Forward buttons can change the URL while this page stays open.
+  useEffect(() => {
+    function readUrl() {
+      setChoice(readChoice(new URLSearchParams(window.location.search), listing));
+    }
+    window.addEventListener("popstate", readUrl);
+    return () => window.removeEventListener("popstate", readUrl);
+  }, [listing]);
+
+  /** Remember a new choice, and write it to the URL without loading the page again. */
+  function choose(newStay: Stay, newGuests: Guests) {
+    setChoice({ stay: newStay, guests: newGuests });
+
+    const newParams = searchParams({ location: "", ...newStay, guests: newGuests });
+    const photoId = urlParams.get("photo_id");
+    if (photoId) newParams.set("photo_id", photoId);
+    const newUrl = newParams.size > 0 ? `?${newParams}` : window.location.pathname;
+    window.history.replaceState(null, "", newUrl);
+  }
+
+  // Ask the server for the price each time the dates change.
   const quote = useQuery({
     queryKey: ["quote", listing.id, checkIn, checkOut],
-    queryFn: () => getQuote(listing.id, checkIn!, checkOut!),
+    queryFn: () => getQuote(listing.id, checkIn!, checkOut!), // only runs when there are dates
     enabled: hasDates,
     placeholderData: keepPreviousData, // keep showing the old price while the new one loads
     retry: false,
   });
 
-  // The Back and Forward buttons can change the URL while this page stays open.
-  useEffect(() => {
-    const readUrl = () =>
-      setChoice(readChoice(new URLSearchParams(window.location.search), listing));
-    window.addEventListener("popstate", readUrl);
-    return () => window.removeEventListener("popstate", readUrl);
-  }, [listing]);
-
-  function choose(next: { stay: Stay; guests: Guests }) {
-    setChoice(next);
-    const query = searchParams({ location: "", ...next.stay, guests: next.guests });
-    const photoId = params.get("photo_id");
-    if (photoId) query.set("photo_id", photoId);
-    // Changes the URL without loading the page again.
-    window.history.replaceState(null, "", query.size ? `?${query}` : window.location.pathname);
+  let price: Price | undefined;
+  let priceError: string | undefined;
+  let isLoadingPrice = false;
+  if (hasDates) {
+    if (quote.isError) priceError = quote.error.message;
+    else price = quote.data;
+    // Placeholder data is the price of the dates chosen before these.
+    isLoadingPrice = quote.isPending || quote.isPlaceholderData;
   }
 
   return (
     <StayContext
       value={{
         listing,
-        bookedNights: booked,
+        bookedNights: new Set(bookedNights),
         petsAllowed: allowsPets(listing),
         stay,
-        setStay: (next) => choose({ stay: next, guests }),
+        setStay: (newStay) => choose(newStay, guests),
         guests,
-        setGuests: (next) => choose({ stay, guests: next }),
-        price: hasDates && !quote.isError ? quote.data : undefined,
-        // Placeholder data is the price of the dates chosen before these.
-        isLoadingPrice: hasDates && (quote.isPending || quote.isPlaceholderData),
-        priceError: hasDates ? quote.error?.message : undefined,
+        setGuests: (newGuests) => choose(stay, newGuests),
+        price,
+        isLoadingPrice,
+        priceError,
       }}
     >
       {children}
@@ -92,6 +101,7 @@ export function StayProvider({
   );
 }
 
+/** Lets any component inside StayProvider read and change the stay. */
 export function useStay(): StayContextValue {
   const value = useContext(StayContext);
   if (!value) throw new Error("useStay must be used inside StayProvider");
@@ -107,6 +117,6 @@ function readChoice(params: URLSearchParams, listing: ListingDetail) {
   };
 }
 
-function allowsPets({ amenities }: ListingDetail): boolean {
-  return amenities.some(({ slug }) => slug === "pets-allowed");
+function allowsPets(listing: ListingDetail): boolean {
+  return listing.amenities.some((amenity) => amenity.slug === "pets-allowed");
 }

@@ -16,27 +16,7 @@ export function Reviews({ listing, reviews }: Props) {
         <h2 className="text-[22px] leading-[26px] font-medium">No reviews yet</h2>
       ) : (
         <>
-          {is_guest_favourite ? (
-            <div className="text-center">
-              <Laurels className="h-[105px] w-auto sm:h-[132px]">
-                <span className="px-1.5 text-[72px] leading-none font-medium tracking-[-2px] sm:text-[100px]">
-                  {rating.toFixed(2)}
-                </span>
-              </Laurels>
-              <h2 className="pb-2 text-[26px] leading-[30px] font-semibold sm:text-[22px] sm:leading-[26px] sm:font-medium">
-                Guest favourite
-              </h2>
-              <p className="mx-auto max-w-[290px] leading-5 text-muted sm:max-w-[380px] sm:text-lg sm:leading-6">
-                One of the most loved homes on Stays, based on {plural(rating_count, "review")}
-              </p>
-            </div>
-          ) : (
-            <h2 className="flex items-center gap-2 text-[22px] leading-[26px] font-medium">
-              <Star size={18} className="fill-current" aria-hidden="true" />
-              {rating.toFixed(2)} · {plural(rating_count, "review")}
-            </h2>
-          )}
-
+          <Heading rating={rating} count={rating_count} isFavourite={is_guest_favourite} />
           <StarBars counts={listing.star_counts} isCentred={is_guest_favourite} />
           <ReviewList reviews={reviews.items} className="mt-10 sm:grid-cols-2" />
           {reviews.total > reviews.items.length && (
@@ -48,8 +28,39 @@ export function Reviews({ listing, reviews }: Props) {
   );
 }
 
+type HeadingProps = { rating: number; count: number; isFavourite: boolean };
+
+/** The rating: large between laurels for guest favourites, one plain line for other homes. */
+function Heading({ rating, count, isFavourite }: HeadingProps) {
+  if (!isFavourite) {
+    return (
+      <h2 className="flex items-center gap-2 text-[22px] leading-[26px] font-medium">
+        <Star size={18} className="fill-current" aria-hidden="true" />
+        {rating.toFixed(2)} · {plural(count, "review")}
+      </h2>
+    );
+  }
+  return (
+    <div className="text-center">
+      <Laurels className="h-[105px] w-auto sm:h-[132px]">
+        <span className="px-1.5 text-[72px] leading-none font-medium tracking-[-2px] sm:text-[100px]">
+          {rating.toFixed(2)}
+        </span>
+      </Laurels>
+      <h2 className="pb-2 text-[26px] leading-[30px] font-semibold sm:text-[22px] sm:leading-[26px] sm:font-medium">
+        Guest favourite
+      </h2>
+      <p className="mx-auto max-w-[290px] leading-5 text-muted sm:max-w-[380px] sm:text-lg sm:leading-6">
+        One of the most loved homes on Stays, based on {plural(count, "review")}
+      </p>
+    </div>
+  );
+}
+
+type StarBarsProps = { counts: number[]; isCentred: boolean };
+
 /** How many guests gave 5 stars, 4 stars and so on. counts[0] is the number of 1-star reviews. */
-function StarBars({ counts, isCentred }: { counts: number[]; isCentred: boolean }) {
+function StarBars({ counts, isCentred }: StarBarsProps) {
   const total = counts.reduce((sum, count) => sum + count, 0);
   return (
     <div className={`mt-8 max-w-xs ${isCentred ? "mx-auto" : ""}`}>

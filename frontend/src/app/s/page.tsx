@@ -10,23 +10,26 @@ export const metadata: Metadata = { title: "Search homes | Stays" };
 
 const PAGE_SIZE = 18;
 
-export default async function SearchPage({ searchParams }: PageProps<"/s">) {
+// The part of the URL after the "?". Next.js gives it to the page as a promise.
+type Props = { searchParams: Promise<{ [name: string]: string | string[] | undefined }> };
+
+export default async function SearchPage({ searchParams }: Props) {
   const url = toUrlParams(await searchParams);
   const search = parseSearch(url);
   const { location, checkIn, checkOut, guests } = search;
   const page = readPage(url.get("page"));
 
   const result = await getListings({
-    location: location || undefined,
+    location,
     check_in: checkIn,
     check_out: checkOut,
-    guests: Math.max(guestCount(guests), 1),
+    guests: guestCount(guests),
     page,
     page_size: PAGE_SIZE,
   });
-
   const homes = plural(result.total, "home");
 
+  /** The link to another page of the same search. */
   function hrefFor(target: number) {
     const params = toParams(search);
     if (target > 1) params.set("page", String(target));
@@ -68,5 +71,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
 /** The page number in the URL. Anything that isn't a real page number means page 1. */
 function readPage(text: string | null): number {
   const page = Number(text);
-  return Number.isInteger(page) && page >= 1 && page <= 1000 ? page : 1;
+  if (!Number.isInteger(page) || page < 1 || page > 1000) return 1;
+  return page;
 }

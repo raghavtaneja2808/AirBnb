@@ -55,7 +55,7 @@ export function SectionNav() {
               )}
             </div>
             <ReserveButton
-              onPickDates={() => document.getElementById("calendar")!.scrollIntoView()}
+              onPickDates={() => document.getElementById("calendar")?.scrollIntoView()}
             />
           </div>
         </div>
@@ -67,6 +67,8 @@ export function SectionNav() {
 /** True once the element with this id has scrolled off the top of the screen. */
 function useIsPast(id: string): boolean {
   const [isPast, setIsPast] = useState(false);
+
+  // The browser calls us each time the element comes into view or leaves it.
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => setIsPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
@@ -75,5 +77,6 @@ function useIsPast(id: string): boolean {
     observer.observe(document.getElementById(id)!);
     return () => observer.disconnect();
   }, [id]);
+
   return isPast;
 }

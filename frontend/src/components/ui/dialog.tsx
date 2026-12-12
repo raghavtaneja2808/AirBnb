@@ -1,7 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+
+// Where the pop-up sits, and where it slides in from.
+const WINDOW =
+  "mx-auto mt-auto max-h-[90dvh] w-full max-w-none translate-y-full rounded-t-[32px] bg-white shadow-panel open:translate-y-0 sm:m-auto sm:w-[calc(100%-64px)] sm:max-w-[780px] sm:translate-y-8 sm:rounded-[32px] starting:open:translate-y-full sm:starting:open:translate-y-8";
+const SCREEN =
+  "m-0 h-dvh max-h-none w-full max-w-none translate-y-8 bg-white open:translate-y-0 starting:open:translate-y-8";
 
 type Props = {
   title: string;
@@ -22,26 +28,36 @@ export function Dialog({ title, isOpen, onClose, children, size = "window", foot
   // Stays true until the closing animation ends, so the pop-up doesn't empty while it slides away.
   const [isShown, setIsShown] = useState(false);
 
+  // Open or close the browser's dialog when isOpen changes.
   useEffect(() => {
-    const element = dialog.current!;
+    const element = dialog.current;
+    if (!element) return;
     if (isOpen && !element.open) element.showModal();
     if (!isOpen && element.open) element.close();
   }, [isOpen]);
+
+  // React also sends us the events of buttons and other dialogs inside this one. Those have a
+  // different target.
+  function isOurOwn(event: SyntheticEvent) {
+    return event.target === dialog.current;
+  }
 
   return (
     <dialog
       ref={dialog}
       aria-label={title}
-      // React also sends us the close event of a dialog inside this one, so check whose it is.
-      onClose={(event) => event.target === dialog.current && onClose()}
+      onClose={(event) => {
+        if (isOurOwn(event)) onClose();
+      }}
       // The dialog has no padding, so a click on the <dialog> itself is a click on the backdrop.
-      onClick={(event) => event.target === dialog.current && onClose()}
-      // Transitions of buttons inside the pop-up arrive here too. Only the pop-up's own one counts.
-      onTransitionEnd={(event) => event.target === dialog.current && setIsShown(isOpen)}
+      onClick={(event) => {
+        if (isOurOwn(event)) onClose();
+      }}
+      onTransitionEnd={(event) => {
+        if (isOurOwn(event)) setIsShown(isOpen);
+      }}
       className={`opacity-0 transition-[translate,opacity,display,overlay] transition-discrete duration-300 ease-spring backdrop:bg-black/50 open:opacity-100 starting:open:opacity-0 ${
-        size === "screen"
-          ? "m-0 h-dvh max-h-none w-full max-w-none translate-y-8 bg-white open:translate-y-0 starting:open:translate-y-8"
-          : "mx-auto mt-auto max-h-[90dvh] w-full max-w-none translate-y-full rounded-t-[32px] bg-white shadow-panel open:translate-y-0 sm:m-auto sm:w-[calc(100%-64px)] sm:max-w-[780px] sm:translate-y-8 sm:rounded-[32px] starting:open:translate-y-full sm:starting:open:translate-y-8"
+        size === "screen" ? SCREEN : WINDOW
       }`}
     >
       {(isOpen || isShown) && (

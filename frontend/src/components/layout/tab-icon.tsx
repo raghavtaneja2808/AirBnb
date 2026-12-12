@@ -16,19 +16,13 @@ export function replayTabIcon(tab: HTMLElement) {
   tab.querySelector("[data-strip]")?.getAnimations()[0]?.play();
 }
 
+type TabIconProps = { name: string; size: number; isCurrent: boolean };
+
 /**
  * A still icon. When its tab becomes the current one, it plays its animation once and stays on
  * the last frame: the house keeps its door open and its lights on.
  */
-export function TabIcon({
-  name,
-  size,
-  isCurrent,
-}: {
-  name: string;
-  size: number;
-  isCurrent: boolean;
-}) {
+export function TabIcon({ name, size, isCurrent }: TabIconProps) {
   return (
     <span
       className="group/icon relative block overflow-hidden"

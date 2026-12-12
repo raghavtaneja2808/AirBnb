@@ -3,12 +3,12 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import type { ListingDetail } from "@/lib/api/types";
+import type { Amenity } from "@/lib/api/types";
 import { AMENITY_ICONS } from "./amenity-icons";
 
-const SHOWN = 8;
+const SHOWN = 8; // the rest are behind the "Show all" button
 
-export function Amenities({ amenities }: Pick<ListingDetail, "amenities">) {
+export function Amenities({ amenities }: { amenities: Amenity[] }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -16,7 +16,7 @@ export function Amenities({ amenities }: Pick<ListingDetail, "amenities">) {
       <h2 className="text-[22px] leading-[26px] font-medium">What this place offers</h2>
       <ul className="mt-6 grid gap-x-4 gap-y-6 sm:grid-cols-2">
         {amenities.slice(0, SHOWN).map((amenity) => (
-          <Amenity key={amenity.slug} {...amenity} />
+          <AmenityRow key={amenity.slug} amenity={amenity} />
         ))}
       </ul>
       {amenities.length > SHOWN && (
@@ -32,7 +32,7 @@ export function Amenities({ amenities }: Pick<ListingDetail, "amenities">) {
         <h2 className="text-[26px] leading-[30px] font-medium">What this place offers</h2>
         <ul className="mt-4 divide-y divide-divider">
           {amenities.map((amenity) => (
-            <Amenity key={amenity.slug} {...amenity} className="py-6" />
+            <AmenityRow key={amenity.slug} amenity={amenity} className="py-6" />
           ))}
         </ul>
       </Dialog>
@@ -40,20 +40,14 @@ export function Amenities({ amenities }: Pick<ListingDetail, "amenities">) {
   );
 }
 
-function Amenity({
-  slug,
-  label,
-  className = "",
-}: {
-  slug: string;
-  label: string;
-  className?: string;
-}) {
-  const Icon = AMENITY_ICONS[slug] ?? Check;
+type AmenityRowProps = { amenity: Amenity; className?: string };
+
+function AmenityRow({ amenity, className = "" }: AmenityRowProps) {
+  const Icon = AMENITY_ICONS[amenity.slug] ?? Check;
   return (
     <li className={`flex items-center gap-4 text-base leading-5 ${className}`}>
       <Icon size={24} strokeWidth={1.5} aria-hidden="true" />
-      {label}
+      {amenity.label}
     </li>
   );
 }

@@ -2,7 +2,7 @@
 
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import type { ListingCardData } from "@/lib/api/types";
 import { ListingCard } from "./listing-card";
 
@@ -57,15 +57,9 @@ export function ListingRow({ title, href, listings, eager = false }: Props) {
   );
 }
 
-function RowButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+type RowButtonProps = { label: string; onClick: () => void; children: ReactNode };
+
+function RowButton({ label, onClick, children }: RowButtonProps) {
   return (
     <button
       type="button"

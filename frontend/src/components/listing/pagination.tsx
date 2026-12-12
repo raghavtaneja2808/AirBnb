@@ -6,10 +6,13 @@ type Props = { page: number; pages: number; hrefFor: (page: number) => string };
 
 export function Pagination({ page, pages, hrefFor }: Props) {
   if (pages <= 1) return null;
-  // The first page, the last page and the neighbours of the current one.
-  const shown = Array.from({ length: pages }, (_, index) => index + 1).filter(
-    (number) => number === 1 || number === pages || Math.abs(number - page) <= 1,
-  );
+
+  // Show the first page, the last page, and the current one with its neighbours.
+  const shown: number[] = [];
+  for (let number = 1; number <= pages; number++) {
+    const isNearby = Math.abs(number - page) <= 1;
+    if (number === 1 || number === pages || isNearby) shown.push(number);
+  }
 
   return (
     <nav aria-label="Pages" className="flex items-center justify-center gap-2 pt-12">
@@ -18,6 +21,7 @@ export function Pagination({ page, pages, hrefFor }: Props) {
       </Step>
       {shown.map((number, index) => (
         <span key={number} className="flex items-center gap-2">
+          {/* Pages were left out before this one. */}
           {index > 0 && number - shown[index - 1] > 1 && <span aria-hidden="true">…</span>}
           <Link
             href={hrefFor(number)}

@@ -1,9 +1,9 @@
 import { Medal } from "lucide-react";
-import type { ListingDetail } from "@/lib/api/types";
+import type { Amenity, Host } from "@/lib/api/types";
 import { AMENITY_ICONS } from "./amenity-icons";
 
 // The most useful facts about a home, best first.
-const AMENITY_HIGHLIGHTS: { slug: string; title: string; text: string }[] = [
+const AMENITY_HIGHLIGHTS = [
   { slug: "pool", title: "Dive right in", text: "Cool off in the pool at the home." },
   { slug: "hot-tub", title: "Soak in the hot tub", text: "Yours to enjoy after a long day out." },
   { slug: "fireplace", title: "Indoor fireplace", text: "A warm place to spend cool evenings." },
@@ -18,34 +18,35 @@ const AMENITY_HIGHLIGHTS: { slug: string; title: string; text: string }[] = [
   { slug: "breakfast", title: "Breakfast included", text: "Start the day without going anywhere." },
 ];
 
+type Props = { host: Host; amenities: Amenity[] };
+
 /** Up to three reasons to like this home, taken from its real host and amenities. */
-export function Highlights({ host, amenities }: Pick<ListingDetail, "host" | "amenities">) {
-  const slugs = new Set(amenities.map(({ slug }) => slug));
-  const highlights = AMENITY_HIGHLIGHTS.filter(({ slug }) => slugs.has(slug)).map((highlight) => ({
-    ...highlight,
-    Icon: AMENITY_ICONS[highlight.slug],
-  }));
+export function Highlights({ host, amenities }: Props) {
+  const slugs = amenities.map((amenity) => amenity.slug);
+  const highlights = AMENITY_HIGHLIGHTS.filter((highlight) => slugs.includes(highlight.slug));
   if (host.is_superhost) {
     highlights.unshift({
       slug: "superhost",
       title: `${host.name} is a Superhost`,
       text: "Superhosts are experienced, highly rated hosts.",
-      Icon: Medal,
     });
   }
   if (highlights.length === 0) return null;
 
   return (
     <ul className="space-y-6 border-b border-line py-8">
-      {highlights.slice(0, 3).map(({ slug, title, text, Icon }) => (
-        <li key={slug} className="flex gap-6">
-          <Icon size={24} strokeWidth={1.5} className="mt-1 shrink-0" aria-hidden="true" />
-          <div>
-            <h3 className="text-base leading-5 font-medium">{title}</h3>
-            <p className="mt-1 text-muted">{text}</p>
-          </div>
-        </li>
-      ))}
+      {highlights.slice(0, 3).map(({ slug, title, text }) => {
+        const Icon = slug === "superhost" ? Medal : AMENITY_ICONS[slug];
+        return (
+          <li key={slug} className="flex gap-6">
+            <Icon size={24} strokeWidth={1.5} className="mt-1 shrink-0" aria-hidden="true" />
+            <div>
+              <h3 className="text-base leading-5 font-medium">{title}</h3>
+              <p className="mt-1 text-muted">{text}</p>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -4,7 +4,9 @@ import { Stars } from "@/components/ui/stars";
 import type { Review } from "@/lib/api/types";
 import { formatMonth, timeSince } from "@/lib/format";
 
-export function ReviewList({ reviews, className = "" }: { reviews: Review[]; className?: string }) {
+type Props = { reviews: Review[]; className?: string };
+
+export function ReviewList({ reviews, className = "" }: Props) {
   return (
     <ul className={`grid gap-x-24 gap-y-10 ${className}`}>
       {reviews.map((review) => (

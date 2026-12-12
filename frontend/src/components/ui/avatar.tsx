@@ -1,11 +1,7 @@
+type Props = { name: string; className?: string };
+
 /** A circle with the first letter of a name, as Airbnb shows for people without a photo. */
-export function Avatar({
-  name,
-  className = "size-12 text-lg",
-}: {
-  name: string;
-  className?: string;
-}) {
+export function Avatar({ name, className = "size-12 text-lg" }: Props) {
   return (
     <span
       aria-hidden="true"

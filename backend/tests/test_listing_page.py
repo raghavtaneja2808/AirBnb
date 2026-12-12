@@ -11,6 +11,7 @@ from app.database import read_session
 from app.main import app
 from app.models import Listing, Review
 from app.services.bookings import cancel_booking, create_booking
+from tests.conftest import make_home
 from tests.test_bookings import stay
 
 
@@ -61,9 +62,11 @@ def test_a_home_shows_its_host_and_review_counts(api, write_session, home):
 
 def test_deleted_homes_do_not_count_towards_the_host(api, write_session, home):
     with write_session.begin() as session:
-        old = {c.key: getattr(home, c.key) for c in Listing.__table__.columns if c.key != "id"}
-        ratings = {"rating_sum": 50, "rating_count": 10, "deleted_at": utc_now()}
-        session.add(Listing(**old | ratings))
+        deleted_home = make_home()
+        deleted_home.rating_sum = 50
+        deleted_home.rating_count = 10
+        deleted_home.deleted_at = utc_now()
+        session.add(deleted_home)
 
     host = api.get(f"/api/listings/{home.id}").json()["host"]
 

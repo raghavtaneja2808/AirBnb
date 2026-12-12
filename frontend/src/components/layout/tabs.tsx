@@ -27,10 +27,12 @@ export function Tabs() {
   // Find the current tab's place. This runs at the start, when the current tab changes, and
   // when the tabs change size.
   useEffect(() => {
-    const element = nav.current!;
+    const element = nav.current;
+    if (!element) return;
     const observer = new ResizeObserver(() => {
       const tab = element.querySelector<HTMLElement>("[aria-current]");
-      setLine(tab && { left: tab.offsetLeft, width: tab.offsetWidth });
+      if (tab) setLine({ left: tab.offsetLeft, width: tab.offsetWidth });
+      else setLine(null); // this page has no tab
     });
     observer.observe(element);
     return () => observer.disconnect();

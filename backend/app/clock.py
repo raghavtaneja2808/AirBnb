@@ -11,3 +11,8 @@ def today() -> date:
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+def as_utc(saved: datetime) -> datetime:
+    """SQLite forgets time zones. We only save UTC times, so we can put UTC back after reading."""
+    return saved.replace(tzinfo=UTC)

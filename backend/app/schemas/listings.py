@@ -17,11 +17,14 @@ class ListingSearch(BaseModel):
     page: int = Field(default=1, ge=1, le=1000)
     page_size: int = Field(default=20, ge=1, le=50)
 
+    # Runs after each field has been checked on its own.
     @model_validator(mode="after")
     def dates_make_sense(self) -> Self:
-        if (self.check_in is None) != (self.check_out is None):
+        if self.check_in is None and self.check_out is None:
+            return self
+        if self.check_in is None or self.check_out is None:
             raise ValueError("Give both check_in and check_out, or neither.")
-        if self.check_in and self.check_in >= self.check_out:
+        if self.check_in >= self.check_out:
             raise ValueError("check_out must be after check_in.")
         return self
 

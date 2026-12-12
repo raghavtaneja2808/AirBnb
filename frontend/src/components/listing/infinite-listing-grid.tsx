@@ -7,6 +7,9 @@ import type { ListingPage } from "@/lib/api/types";
 import { CardSkeleton } from "./card-skeleton";
 import { ListingCard } from "./listing-card";
 
+/** Grey cards shown while the next page loads: one full row on the widest screens. */
+const PLACEHOLDERS = [1, 2, 3, 4, 5, 6, 7];
+
 type Props = {
   title: string;
   firstPage: ListingPage;
@@ -31,8 +34,8 @@ export function InfiniteListingGrid({ title, firstPage, pageSize, eager = false 
   useEffect(() => {
     if (!marker.current || !hasNextPage || isFetchingNextPage || isError) return;
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) fetchNextPage();
+      (entries) => {
+        if (entries[0].isIntersecting) fetchNextPage();
       },
       { rootMargin: "600px" },
     );
@@ -52,8 +55,8 @@ export function InfiniteListingGrid({ title, firstPage, pageSize, eager = false 
           </li>
         ))}
         {isFetchingNextPage &&
-          Array.from({ length: 7 }, (_, index) => (
-            <li key={index}>
+          PLACEHOLDERS.map((number) => (
+            <li key={number}>
               <CardSkeleton />
             </li>
           ))}

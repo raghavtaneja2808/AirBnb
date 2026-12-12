@@ -6,8 +6,7 @@ uv run python -m app.seed.run --reset   delete everything, then add sample data
 
 import argparse
 import random
-from dataclasses import asdict
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,8 +21,6 @@ from app.services.pricing import calculate_price
 # Nobody can log in with this. Real password hashes arrive with the login feature.
 NO_PASSWORD = "!"
 
-type Calendars = dict[int, set[date]]
-
 
 def seed(session: Session) -> None:
     # A fixed starting number gives the same "random" data on every run.
@@ -31,7 +28,7 @@ def seed(session: Session) -> None:
     hosts = add_people(session, data.HOSTS, is_host=True)
     guests = add_people(session, [(name, "") for name in data.GUESTS], is_host=False)
     # The nights each guest is already away, so nobody sleeps in two homes at once.
-    calendars: Calendars = {guest.id: set() for guest in guests}
+    calendars = {guest.id: set() for guest in guests}
     amenities = {slug: Amenity(slug=slug, label=label) for slug, label in data.AMENITIES}
     session.add_all(amenities.values())
 
@@ -49,17 +46,18 @@ def seed(session: Session) -> None:
 def add_people(session: Session, people: list[tuple[str, str]], is_host: bool) -> list[User]:
     # Separate from the main random numbers, so changing this leaves the rest of the data alone.
     rng = random.Random(len(people))
-    users = [
-        User(
+    users = []
+    for name, bio in people:
+        first_name = name.split()[0]
+        user = User(
             name=name,
-            email=f"{name.split()[0].lower()}@example.com",
+            email=f"{first_name.lower()}@example.com",
             password_hash=NO_PASSWORD,
             bio=bio,
             is_host=is_host,
             created_at=utc_now() - timedelta(days=rng.randint(200, 3000)),
         )
-        for name, bio in people
-    ]
+        users.append(user)
     session.add_all(users)
     session.flush()
     return users
@@ -72,20 +70,29 @@ def make_listing(
     state, lat, lng = data.CITIES[city]
     # Ids that depend only on the title, so links to a sample home still work after --reset.
     ids = random.Random(title)
-    photo_ids = [
-        cover,
-        rng.choice(data.LIVING_ROOMS),
-        *rng.sample(data.BEDROOMS, 2),
-        rng.choice(data.KITCHENS),
-        rng.choice(data.BATHROOMS),
-    ]
+    listing_id = new_id(ids)
+
+    pictures = [cover, rng.choice(data.LIVING_ROOMS)]
+    pictures += rng.sample(data.BEDROOMS, 2)
+    pictures += [rng.choice(data.KITCHENS), rng.choice(data.BATHROOMS)]
+    photos = []
+    for position, picture in enumerate(pictures):
+        photo = ListingPhoto(
+            id=new_id(ids),
+            position=position,
+            url=f"https://images.unsplash.com/photo-{picture}",
+            alt_text=f"{title}, photo {position + 1}",
+        )
+        photos.append(photo)
+
+    bedroom_word = "bedroom" if bedrooms == 1 else "bedrooms"
     return Listing(
-        id=new_id(ids),
+        id=listing_id,
         host_id=host.id,
         title=title,
         description=(
             f"{introduction}\n\n"
-            f"The home has {bedrooms} bedroom{'s' if bedrooms > 1 else ''}, a living room and a "
+            f"The home has {bedrooms} {bedroom_word}, a living room and a "
             "kitchen stocked with the basics. Linen and towels are included.\n\n"
             f"We are happy to share our favourite places to eat and walk in {city}."
         ),
@@ -102,16 +109,8 @@ def make_listing(
         beds=bedrooms + rng.randint(0, 1),
         bathrooms=max(1, bedrooms - 1),
         nightly_price=rupees * 100,
-        cleaning_fee=rupees // 1000 * 100 * 100,
-        photos=[
-            ListingPhoto(
-                id=new_id(ids),
-                position=position,
-                url=f"https://images.unsplash.com/photo-{photo_id}",
-                alt_text=f"{title}, photo {position + 1}",
-            )
-            for position, photo_id in enumerate(photo_ids)
-        ],
+        cleaning_fee=rupees // 1000 * 100 * 100,  # 100 rupees for every full 1,000 of the price
+        photos=photos,
         amenities=choose_amenities(rng, category, f"{title} {introduction}", amenities),
     )
 
@@ -131,11 +130,14 @@ def choose_amenities(
     return [amenities[slug] for slug in sorted(chosen)]
 
 
-def add_stays(session: Session, rng: random.Random, listing: Listing, calendars: Calendars) -> None:
+def add_stays(
+    session: Session, rng: random.Random, listing: Listing, calendars: dict[int, set[date]]
+) -> None:
     """Walk back from today adding finished, reviewed stays, then forward adding upcoming ones."""
     # About half the homes are excellent and only get five-star reviews.
-    excellent = rng.random() < 0.5
-    reviews = [review for review in data.REVIEWS if review[0] == 5 or not excellent]
+    reviews = data.REVIEWS
+    if rng.random() < 0.5:
+        reviews = [(stars, text) for stars, text in data.REVIEWS if stars == 5]
 
     check_out = today() - timedelta(days=rng.randint(1, 6))
     for stars, text in rng.sample(reviews, rng.randint(4, 9)):
@@ -150,7 +152,7 @@ def add_stays(session: Session, rng: random.Random, listing: Listing, calendars:
                 listing_id=listing.id,
                 rating=stars,
                 body=text,
-                created_at=datetime.combine(check_out, time(18), INDIA),
+                created_at=india_time(check_out, hour=18),
             )
         )
         listing.rating_sum += stars
@@ -168,13 +170,14 @@ def add_stay(
     session: Session,
     rng: random.Random,
     listing: Listing,
-    calendars: Calendars,
+    calendars: dict[int, set[date]],
     check_in: date,
     nights: int,
 ) -> Booking | None:
     """Book a guest who is free on those nights. Returns None if nobody is."""
     check_out = check_in + timedelta(days=nights)
     stay = nights_between(check_in, check_out)
+    # isdisjoint() is true when the two have no night in common.
     free_guests = [guest for guest, away in calendars.items() if away.isdisjoint(stay)]
     if not free_guests:
         return None
@@ -190,11 +193,20 @@ def add_stay(
         check_out=check_out,
         guest_count=rng.randint(1, listing.max_guests),
         request_key=f"seed-{listing.id}-{check_in}",
-        created_at=datetime.combine(booked_on, time(12), INDIA),
-        **asdict(price),
+        created_at=india_time(booked_on, hour=12),
+        nights=price.nights,
+        nightly_price=price.nightly_price,
+        cleaning_fee=price.cleaning_fee,
+        service_fee=price.service_fee,
+        total_price=price.total_price,
     )
     insert_booking(session, booking)
     return booking
+
+
+def india_time(day: date, hour: int) -> datetime:
+    """An hour of the day in India, turned into UTC because that is what we save."""
+    return datetime.combine(day, time(hour), INDIA).astimezone(UTC)
 
 
 def main() -> None:

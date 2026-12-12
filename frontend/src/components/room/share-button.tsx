@@ -3,8 +3,10 @@
 import { Share } from "lucide-react";
 import { useState } from "react";
 
+type Props = { title: string; className: string };
+
 /** Opens the phone's share menu. Computers copy the link instead. */
-export function ShareButton({ title, className }: { title: string; className: string }) {
+export function ShareButton({ title, className }: Props) {
   const [isCopied, setIsCopied] = useState(false);
 
   async function share() {

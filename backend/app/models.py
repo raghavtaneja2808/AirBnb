@@ -2,12 +2,14 @@
 
 Money is stored in paise (1 rupee = 100 paise) as whole numbers, because decimals
 such as 0.1 + 0.2 are not exact in floating point.
+
+Times are saved in UTC. SQLite forgets the time zone, so use as_utc() after reading one.
 """
 
 import random
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, TypeDecorator, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.clock import utc_now
@@ -24,21 +26,8 @@ def new_id(source: random.Random = UNPREDICTABLE) -> int:
     return source.randint(10**15, 2**53 - 1)
 
 
-class UTCDateTime(TypeDecorator):
-    """SQLite forgets time zones, so we put UTC back when reading."""
-
-    impl = DateTime
-    cache_ok = True
-
-    def process_bind_param(self, value: datetime | None, dialect) -> datetime | None:
-        return value.astimezone(UTC) if value else None
-
-    def process_result_value(self, value: datetime | None, dialect) -> datetime | None:
-        return value.replace(tzinfo=UTC) if value else None
-
-
 class Base(DeclarativeBase):
-    type_annotation_map = {datetime: UTCDateTime}
+    """Every table class inherits from this, so SQLAlchemy knows which tables exist."""
 
 
 class User(Base):
