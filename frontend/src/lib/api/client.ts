@@ -16,6 +16,20 @@ export class ApiError extends Error {
 /** Ask the API for something. Always fresh, because prices and dates can change any time. */
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(origin + path, { cache: "no-store" });
+  return readAnswer<T>(response);
+}
+
+/** Send something to the API, such as a login form. */
+export async function postJson<T>(path: string, data: object = {}): Promise<T> {
+  const response = await fetch(origin + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  return readAnswer<T>(response);
+}
+
+async function readAnswer<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => null); // the body may not be JSON
     const message = body?.error?.message ?? "Something went wrong. Please try again.";

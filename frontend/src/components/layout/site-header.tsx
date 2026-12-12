@@ -18,8 +18,8 @@ export function SiteHeader() {
 
   let height = "h-20 sm:h-[97px]";
   if (hasTabs) height = "h-[140px] sm:h-[201px]";
-  // On phones a home's page starts with the photos instead of a header.
-  if (isRoom) height = "max-sm:hidden sm:h-[97px]";
+  // On phones these pages have no header. A home's page starts with its photos instead.
+  if (isRoom || pathname === "/profile") height = "max-sm:hidden sm:h-[97px]";
 
   return (
     <div className={height}>

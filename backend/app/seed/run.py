@@ -15,11 +15,13 @@ from app.clock import INDIA, today, utc_now
 from app.database import WriteSession, engine
 from app.models import Amenity, Base, Booking, Listing, ListingPhoto, Review, User, new_id
 from app.seed import data
+from app.services.accounts import hash_password
 from app.services.bookings import insert_booking, nights_between
 from app.services.pricing import calculate_price
 
-# Nobody can log in with this. Real password hashes arrive with the login feature.
-NO_PASSWORD = "!"
+# Every sample account has this password, so you can try the site as any guest or host.
+# The README and the login form's demo buttons use it too.
+DEMO_PASSWORD = "demo-stays"
 
 
 def seed(session: Session) -> None:
@@ -46,13 +48,14 @@ def seed(session: Session) -> None:
 def add_people(session: Session, people: list[tuple[str, str]], is_host: bool) -> list[User]:
     # Separate from the main random numbers, so changing this leaves the rest of the data alone.
     rng = random.Random(len(people))
+    password_hash = hash_password(DEMO_PASSWORD)
     users = []
     for name, bio in people:
         first_name = name.split()[0]
         user = User(
             name=name,
             email=f"{first_name.lower()}@example.com",
-            password_hash=NO_PASSWORD,
+            password_hash=password_hash,
             bio=bio,
             is_host=is_host,
             created_at=utc_now() - timedelta(days=rng.randint(200, 3000)),

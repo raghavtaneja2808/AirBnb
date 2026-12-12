@@ -1,18 +1,23 @@
 "use client";
 
-import { CircleUserRound, Heart, Search } from "lucide-react";
+import { CircleUserRound, Heart, Luggage, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAccount } from "@/components/account/account-provider";
 
-const ITEMS = [
-  { label: "Explore", href: "/", icon: Search },
-  { label: "Wishlists", href: "/coming-soon?page=wishlists", icon: Heart },
-  { label: "Log in", href: "/coming-soon?page=login", icon: CircleUserRound },
-];
+const EXPLORE = { label: "Explore", href: "/", icon: Search };
+const WISHLISTS = { label: "Wishlists", href: "/coming-soon?page=wishlists", icon: Heart };
+const TRIPS = { label: "Trips", href: "/coming-soon?page=trips", icon: Luggage };
+// The profile page shows the login form to visitors who are logged out.
+const LOG_IN = { label: "Log in", href: "/profile", icon: CircleUserRound };
+const PROFILE = { label: "Profile", href: "/profile", icon: CircleUserRound };
 
 /** The bar at the bottom of the screen on phones. */
 export function MobileNav() {
   const pathname = usePathname();
+  const { user } = useAccount();
+  const items = user ? [EXPLORE, WISHLISTS, TRIPS, PROFILE] : [EXPLORE, WISHLISTS, LOG_IN];
+
   // A home's page has its own bar with the price, on tablets too. This space keeps that bar from
   // covering the end of the footer. On phones the footer already leaves room.
   if (pathname.startsWith("/rooms/")) {
@@ -24,7 +29,7 @@ export function MobileNav() {
       aria-label="Mobile"
       className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-6 border-t border-divider bg-white pt-3 pb-[max(10px,env(safe-area-inset-bottom))] sm:hidden"
     >
-      {ITEMS.map(({ label, href, icon: Icon }) => (
+      {items.map(({ label, href, icon: Icon }) => (
         <Link
           key={label}
           href={href}

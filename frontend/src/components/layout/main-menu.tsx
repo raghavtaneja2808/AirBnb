@@ -1,10 +1,16 @@
-import { CircleHelp, Menu } from "lucide-react";
+"use client";
+
+import { CircleHelp, CircleUserRound, Heart, Luggage, Menu } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useAccount } from "@/components/account/account-provider";
+
+const ITEM = "flex w-full items-center gap-2 rounded-lg px-4 py-2.5 text-left hover:bg-surface";
 
 /** Uses the browser's built-in popover, so Escape and clicking outside close it for free. */
 export function MainMenu() {
+  const { user, openLogin, leave } = useAccount();
+
   return (
     <>
       <button
@@ -20,32 +26,63 @@ export function MainMenu() {
         id="main-menu"
         popover="auto"
         aria-label="Account"
+        onClick={(event) => event.currentTarget.hidePopover()} // choosing something closes the menu
         className="fixed inset-auto top-[84px] right-8 m-0 w-[265px] rounded-xl bg-white p-2 shadow-panel lg:right-12"
       >
-        <MenuLink href="/coming-soon">
+        {user && (
+          <>
+            <Link href="/coming-soon" className={ITEM}>
+              <Heart size={16} aria-hidden="true" /> Wishlists
+            </Link>
+            <Link href="/coming-soon" className={ITEM}>
+              <Luggage size={16} aria-hidden="true" /> Trips
+            </Link>
+            <Link href="/profile" className={ITEM}>
+              <CircleUserRound size={16} aria-hidden="true" /> Profile
+            </Link>
+            <Line />
+          </>
+        )}
+        <Link href="/coming-soon" className={ITEM}>
           <CircleHelp size={16} aria-hidden="true" /> Help Centre
-        </MenuLink>
-        <hr className="mx-4 my-2 border-divider" />
-        <Link href="/coming-soon" className="flex gap-3 rounded-lg px-4 py-2.5 hover:bg-surface">
-          <span className="flex-1">
-            <span className="block font-medium">Become a host</span>
-            <span className="mt-0.5 block text-xs leading-4 text-muted">
-              It&apos;s easy to start hosting and earn extra income.
-            </span>
-          </span>
-          <Image src="/icons/homes.webp" alt="" width={44} height={44} unoptimized className="size-11" />
         </Link>
-        <hr className="mx-4 my-2 border-divider" />
-        <MenuLink href="/coming-soon">Log in or sign up</MenuLink>
+        <Line />
+        {user?.is_host ? (
+          <Link href="/coming-soon" className={ITEM}>
+            Switch to hosting
+          </Link>
+        ) : (
+          <BecomeAHost />
+        )}
+        <Line />
+        {user ? (
+          <button type="button" onClick={leave} className={ITEM}>
+            Log out
+          </button>
+        ) : (
+          <button type="button" onClick={openLogin} className={ITEM}>
+            Log in or sign up
+          </button>
+        )}
       </nav>
     </>
   );
 }
 
-function MenuLink({ href, children }: { href: string; children: ReactNode }) {
+function Line() {
+  return <hr className="mx-4 my-2 border-divider" />;
+}
+
+function BecomeAHost() {
   return (
-    <Link href={href} className="flex items-center gap-2 rounded-lg px-4 py-2.5 hover:bg-surface">
-      {children}
+    <Link href="/coming-soon" className="flex gap-3 rounded-lg px-4 py-2.5 hover:bg-surface">
+      <span className="flex-1">
+        <span className="block font-medium">Become a host</span>
+        <span className="mt-0.5 block text-xs leading-4 text-muted">
+          It&apos;s easy to start hosting and earn extra income.
+        </span>
+      </span>
+      <Image src="/icons/homes.webp" alt="" width={44} height={44} unoptimized className="size-11" />
     </Link>
   );
 }

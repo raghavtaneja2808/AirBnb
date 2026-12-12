@@ -25,6 +25,7 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: sqlite:////data/app.db
+      SECURE_COOKIES: "true"
     volumes:
       - database:/data # kept by Docker outside the container, so it survives every deploy
     healthcheck:

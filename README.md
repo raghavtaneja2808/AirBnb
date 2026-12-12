@@ -33,6 +33,12 @@ npm run dev
 
 API docs: http://localhost:8000/api/docs
 
+### Demo accounts
+
+Open the login pop-up and choose **Try as a guest** or **Try as a host**. Every sample person can log
+in with the password `demo-stays`, for example `riya@example.com` (a guest) or `arjun@example.com` (a host).
+You can also sign up with your own email. No email is ever sent.
+
 ### Or with Docker, as in production
 
 ```bash
@@ -56,6 +62,14 @@ Browser --HTTPS--> Cloudflare --tunnel--> Next.js --/api/*--> FastAPI --> SQLite
 
 The browser sees a single address, because Next.js forwards `/api/*` to FastAPI. That means there is
 no CORS setup and cookies stay first-party.
+
+### Logging in
+
+- Passwords are saved as Argon2 hashes, so the database never holds the password itself.
+- Logging in creates a random token. The browser keeps it in an `HttpOnly` cookie, which JavaScript can't
+  read, and the database keeps only a hash of it. Logging out deletes that row, so the token stops working.
+- One account can both travel and host.
+- Left out of this demo: checking that an email is real, resetting a password, and limiting login attempts.
 
 ## Credits
 

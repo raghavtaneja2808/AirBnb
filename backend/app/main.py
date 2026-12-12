@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.database import engine
 from app.errors import AppError
 from app.models import Base
-from app.routers import listings
+from app.routers import accounts, listings
 
 
 @asynccontextmanager
@@ -24,6 +24,7 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
 )
+app.include_router(accounts.router)
 app.include_router(listings.router)
 
 

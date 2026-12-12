@@ -1,10 +1,9 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Path, Query
 
-from app.database import read_session
+from app.dependencies import Read
 from app.schemas.listings import ListingDetail, ListingPage, ListingSearch, ReviewPage
 from app.services.bookings import quote_stay
 from app.services.listings import (
@@ -18,9 +17,7 @@ from app.services.pricing import Price
 
 router = APIRouter(prefix="/api/listings", tags=["listings"])
 
-# Annotated[type, extra] attaches instructions for FastAPI to a type. These two are used by
-# almost every function below, so they get a short name.
-Read = Annotated[Session, Depends(read_session)]  # FastAPI opens a session and passes it in
+# Annotated[type, extra] attaches instructions for FastAPI to a type.
 # The upper limit is there because SQLite can't look up a larger number.
 ListingId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 

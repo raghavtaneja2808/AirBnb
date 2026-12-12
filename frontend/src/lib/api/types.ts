@@ -1,7 +1,10 @@
-// What the backend sends us. The same shapes are in backend/app/schemas/listings.py, so change
-// both together. Prices are in paise. Times such as created_at arrive as text.
+// What the backend sends us. The same shapes are in backend/app/schemas/, so change both together.
+// Prices are in paise. Times such as created_at arrive as text.
 
 import type { Day } from "@/lib/dates";
+
+/** The person who is logged in. */
+export type Account = { id: number; name: string; email: string; is_host: boolean };
 
 export type Photo = { id: number; url: string };
 
