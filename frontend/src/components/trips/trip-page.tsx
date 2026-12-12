@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { MessageHostButton } from "@/components/messages/message-host-button";
 import { LocationMap } from "@/components/room/location-map";
 import { LoadProblem } from "@/components/ui/load-problem";
 import { getTrip } from "@/lib/api/bookings";
@@ -95,6 +96,12 @@ export function TripPage({ id, isNew }: { id: string; isNew: boolean }) {
               Show listing <ChevronRight size={20} aria-hidden="true" />
             </Link>
           )}
+          <MessageHostButton
+            listingId={trip.listing_id}
+            className="flex w-full items-center justify-between border-t border-line py-5 text-base leading-5 font-medium disabled:opacity-60"
+          >
+            Message {trip.host_name} <ChevronRight size={20} aria-hidden="true" />
+          </MessageHostButton>
           {canCancel && <CancelTrip trip={trip} />}
         </div>
 

@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import { NeedsLogin } from "@/components/account/needs-login";
+import { Inbox } from "@/components/messages/inbox";
 
 export const metadata: Metadata = { title: "Messages | Stays" };
 
-export default function MessagesPage() {
-  return <ComingSoon title="Messages are coming soon" />;
+/** The same inbox inside the host pages. Their header is 81px tall on tablets and computers. */
+export default function HostMessagesPage() {
+  return (
+    <NeedsLogin>
+      <Inbox basePath="/hosting/messages" height="sm:h-[calc(100dvh-81px)]" />
+    </NeedsLogin>
+  );
 }

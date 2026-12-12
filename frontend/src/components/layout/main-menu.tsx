@@ -1,14 +1,16 @@
 "use client";
 
-import { CircleHelp, CircleUserRound, Heart, Luggage } from "lucide-react";
+import { CircleHelp, CircleUserRound, Heart, Luggage, MessageSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAccount } from "@/components/account/account-provider";
+import { useUnreadCount } from "@/components/messages/use-unread-count";
 import { Menu, MENU_ITEM, MenuLine } from "./menu";
 
 /** The menu for guests. */
 export function MainMenu() {
   const { user, openLogin, leave } = useAccount();
+  const unread = useUnreadCount();
 
   return (
     <Menu>
@@ -19,6 +21,15 @@ export function MainMenu() {
           </Link>
           <Link href="/trips" className={MENU_ITEM}>
             <Luggage size={16} aria-hidden="true" /> Trips
+          </Link>
+          <Link href="/messages" className={MENU_ITEM}>
+            <MessageSquare size={16} aria-hidden="true" /> Messages
+            {unread > 0 && (
+              <span className="ml-auto rounded-full bg-brand px-1.5 text-xs leading-5 font-medium text-white">
+                {unread}
+                <span className="sr-only"> unread</span>
+              </span>
+            )}
           </Link>
           <Link href="/profile" className={MENU_ITEM}>
             <CircleUserRound size={16} aria-hidden="true" /> Profile

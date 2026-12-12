@@ -3,6 +3,7 @@ import { Google_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { AccountProvider } from "@/components/account/account-provider";
 import { SiteFrame } from "@/components/layout/site-frame";
+import { LiveMessages } from "@/components/messages/live-messages";
 import { QueryProvider } from "@/components/query-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ToastProvider>
             <AccountProvider>
               <SiteFrame>{children}</SiteFrame>
+              <LiveMessages />
             </AccountProvider>
           </ToastProvider>
         </QueryProvider>

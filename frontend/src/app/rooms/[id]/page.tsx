@@ -101,7 +101,7 @@ export default async function RoomPage({ params, searchParams }: Props) {
           <div className="border-t border-line">
             <Reviews listing={listing} reviews={reviews} />
             <Location listing={listing} />
-            <HostCard host={listing.host} />
+            <HostCard host={listing.host} listingId={listing.id} />
             <ThingsToKnow listing={listing} />
           </div>
         </div>

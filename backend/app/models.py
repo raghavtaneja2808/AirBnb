@@ -209,3 +209,40 @@ class WishlistItem(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id"), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+
+class Conversation(Base):
+    """The messages between one guest and the host of one home.
+
+    A guest has at most one conversation per home, so asking again returns the same one.
+    """
+
+    __tablename__ = "conversations"
+    __table_args__ = (UniqueConstraint("listing_id", "guest_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, default=new_id)  # /messages/{id}
+    listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id"))
+    guest_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    host_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    # The id of the last message each side has seen. Newer messages from the other side are unread.
+    guest_last_read_id: Mapped[int] = mapped_column(default=0)
+    host_last_read_id: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+
+    listing: Mapped[Listing] = relationship(lazy="raise")
+    guest: Mapped[User] = relationship(lazy="raise", foreign_keys=[guest_id])
+    host: Mapped[User] = relationship(lazy="raise", foreign_keys=[host_id])
+
+
+class Message(Base):
+    """One message in a conversation. Phone numbers and emails may already be hidden in `body`."""
+
+    __tablename__ = "messages"
+    # A thread is read in order, so this index finds its messages without scanning the table.
+    __table_args__ = (Index("ix_messages_conversation", "conversation_id", "id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)  # counts up, so a bigger id is newer
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"))
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    body: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)

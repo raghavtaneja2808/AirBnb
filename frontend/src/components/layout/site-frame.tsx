@@ -37,11 +37,14 @@ export function SiteFrame({ children }: { children: ReactNode }) {
     );
   }
 
+  // The inbox fills the screen, like an app, so it has no footer.
+  const isInbox = pathname.startsWith("/messages");
+
   return (
     <>
       <SiteHeader />
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      {!isInbox && <SiteFooter />}
       <MobileNav />
     </>
   );

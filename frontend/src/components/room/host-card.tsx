@@ -1,9 +1,10 @@
 import { Medal, Star } from "lucide-react";
+import { MessageHostButton } from "@/components/messages/message-host-button";
 import { Avatar } from "@/components/ui/avatar";
 import type { Host } from "@/lib/api/types";
 import { timeSince } from "@/lib/format";
 
-export function HostCard({ host }: { host: Host }) {
+export function HostCard({ host, listingId }: { host: Host; listingId: number }) {
   // "3 years" is shown as a large 3 above the words "Years hosting".
   const [time, unit] = timeSince(host.joined_at).split(" ");
   const capitalUnit = unit[0].toUpperCase() + unit.slice(1);
@@ -47,6 +48,13 @@ export function HostCard({ host }: { host: Host }) {
               <p className="mt-2">{host.bio}</p>
             </>
           )}
+          <MessageHostButton
+            listingId={listingId}
+            hostId={host.id}
+            className="mt-8 rounded-lg bg-[#f2f2f2] px-6 py-3.5 text-base leading-5 font-medium hover:bg-divider disabled:opacity-60"
+          >
+            Message host
+          </MessageHostButton>
         </div>
       </div>
     </section>

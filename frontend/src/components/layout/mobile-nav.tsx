@@ -20,6 +20,7 @@ type Item = { label: string; href: string; icon: LucideIcon };
 const EXPLORE: Item = { label: "Explore", href: "/", icon: Search };
 const WISHLISTS: Item = { label: "Wishlists", href: "/wishlists", icon: Heart };
 const TRIPS: Item = { label: "Trips", href: "/trips", icon: Luggage };
+const MESSAGES: Item = { label: "Messages", href: "/messages", icon: MessageSquare };
 // The profile page shows the login form to visitors who are logged out.
 const LOG_IN: Item = { label: "Log in", href: "/profile", icon: CircleUserRound };
 const PROFILE: Item = { label: "Profile", href: "/profile", icon: CircleUserRound };
@@ -36,7 +37,7 @@ const HOSTING: Item[] = [
 export function MobileNav() {
   const pathname = usePathname();
   const { user } = useAccount();
-  const items = user ? [EXPLORE, WISHLISTS, TRIPS, PROFILE] : [EXPLORE, WISHLISTS, LOG_IN];
+  const items = user ? [EXPLORE, WISHLISTS, TRIPS, MESSAGES, PROFILE] : [EXPLORE, WISHLISTS, LOG_IN];
 
   // A home's page has its own bar with the price, on tablets too. This space keeps that bar from
   // covering the end of the footer. On phones the footer already leaves room.

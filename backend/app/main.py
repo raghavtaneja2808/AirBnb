@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.database import engine
 from app.errors import AppError
 from app.models import Base
-from app.routers import accounts, bookings, hosting, listings, wishlist
+from app.routers import accounts, bookings, hosting, listings, messages, wishlist
 
 
 @asynccontextmanager
@@ -29,6 +29,7 @@ app.include_router(listings.router)
 app.include_router(bookings.router)
 app.include_router(hosting.router)
 app.include_router(wishlist.router)
+app.include_router(messages.router)
 
 
 @app.exception_handler(AppError)
