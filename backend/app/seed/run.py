@@ -12,7 +12,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.clock import INDIA, today
+from app.clock import INDIA, today, utc_now
 from app.database import WriteSession, engine
 from app.models import Amenity, Base, Booking, Listing, ListingPhoto, Review, User
 from app.seed import data
@@ -45,6 +45,8 @@ def seed(session: Session) -> None:
 
 
 def add_people(session: Session, people: list[tuple[str, str]], is_host: bool) -> list[User]:
+    # Separate from the main random numbers, so changing this leaves the rest of the data alone.
+    rng = random.Random(len(people))
     users = [
         User(
             name=name,
@@ -52,6 +54,7 @@ def add_people(session: Session, people: list[tuple[str, str]], is_host: bool) -
             password_hash=NO_PASSWORD,
             bio=bio,
             is_host=is_host,
+            created_at=utc_now() - timedelta(days=rng.randint(200, 3000)),
         )
         for name, bio in people
     ]
@@ -103,12 +106,12 @@ def make_listing(
             )
             for position, photo_id in enumerate(photo_ids)
         ],
-        amenities=choose_amenities(rng, category, amenities),
+        amenities=choose_amenities(rng, category, f"{title} {introduction}", amenities),
     )
 
 
 def choose_amenities(
-    rng: random.Random, category: str, amenities: dict[str, Amenity]
+    rng: random.Random, category: str, text: str, amenities: dict[str, Amenity]
 ) -> list[Amenity]:
     always = {"wifi", "kitchen", "smoke-alarm"}
     if category == "pools":
@@ -116,7 +119,10 @@ def choose_amenities(
     if category in ("mountains", "cabins"):
         always.add("fireplace")
     others = sorted(set(amenities) - always)
-    return [amenities[slug] for slug in sorted(always) + rng.sample(others, 6)]
+    chosen = always | set(rng.sample(others, 6))
+    if "pool" in text.lower():
+        chosen.add("pool")  # a home that writes about its pool must also list it
+    return [amenities[slug] for slug in sorted(chosen)]
 
 
 def add_stays(session: Session, rng: random.Random, listing: Listing, calendars: Calendars) -> None:

@@ -13,6 +13,11 @@ const ITEMS = [
 /** The bar at the bottom of the screen on phones. */
 export function MobileNav() {
   const pathname = usePathname();
+  // A home's page has its own bar with the price, on tablets too. This space keeps that bar from
+  // covering the end of the footer. On phones the footer already leaves room.
+  if (pathname.startsWith("/rooms/")) {
+    return <div className="hidden h-20 bg-surface sm:block lg:hidden" />;
+  }
 
   return (
     <nav
@@ -26,7 +31,12 @@ export function MobileNav() {
           aria-current={pathname === href ? "page" : undefined}
           className="group flex w-[54px] flex-col items-center gap-1 text-[10px] leading-3 text-muted aria-[current]:font-medium aria-[current]:text-brand-dark"
         >
-          <Icon size={24} strokeWidth={1.5} className="group-aria-[current]:stroke-[2.25]" aria-hidden="true" />
+          <Icon
+            size={24}
+            strokeWidth={1.5}
+            className="group-aria-[current]:stroke-[2.25]"
+            aria-hidden="true"
+          />
           {label}
         </Link>
       ))}

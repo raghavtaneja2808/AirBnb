@@ -1,6 +1,6 @@
 """What the listings API accepts and returns."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -11,7 +11,7 @@ class ListingSearch(BaseModel):
 
     location: str | None = None  # matches a city or a state
     category: str | None = None
-    guests: int = Field(default=1, ge=1)
+    guests: int = Field(default=1, ge=1, le=100)
     check_in: date | None = None
     check_out: date | None = None
     page: int = Field(default=1, ge=1, le=1000)
@@ -26,8 +26,8 @@ class ListingSearch(BaseModel):
         return self
 
 
-class ListingCard(BaseModel):
-    """What one card on the home page needs."""
+class ListingSummary(BaseModel):
+    """What both a card and the full page show."""
 
     id: int
     title: str
@@ -35,15 +35,67 @@ class ListingCard(BaseModel):
     city: str
     state: str
     nightly_price: int  # in paise
-    stay_price: int | None  # total for the searched dates, None without dates
     rating: float | None  # None until the first review
     rating_count: int
     is_guest_favourite: bool
     photos: list[str]
 
 
+class ListingCard(ListingSummary):
+    stay_price: int | None  # total for the searched dates, None without dates
+
+
 class ListingPage(BaseModel):
     items: list[ListingCard]
+    total: int
+    page: int
+    pages: int
+
+
+class AmenityInfo(BaseModel):
+    slug: str
+    label: str
+
+
+class HostInfo(BaseModel):
+    """The host, with totals over all of their homes."""
+
+    id: int
+    name: str
+    bio: str
+    joined_at: datetime
+    rating: float | None
+    rating_count: int
+    is_superhost: bool
+
+
+class ListingDetail(ListingSummary):
+    """Everything on the page of one home, except reviews and booked nights."""
+
+    description: str
+    room_type: str
+    lat: float
+    lng: float
+    max_guests: int
+    bedrooms: int
+    beds: int
+    bathrooms: int
+    star_counts: list[int]  # how many 1, 2, 3, 4 and 5 star reviews, in that order
+    amenities: list[AmenityInfo]
+    host: HostInfo
+
+
+class ReviewInfo(BaseModel):
+    id: int
+    guest_name: str
+    guest_joined_at: datetime
+    rating: int
+    body: str
+    created_at: datetime
+
+
+class ReviewPage(BaseModel):
+    items: list[ReviewInfo]
     total: int
     page: int
     pages: int

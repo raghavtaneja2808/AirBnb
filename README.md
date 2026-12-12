@@ -63,3 +63,5 @@ no CORS setup and cookies stay first-party.
 - **Tab icons:** our own 3D models, rendered in Blender. The globe uses public-domain map data from
   [Natural Earth](https://www.naturalearthdata.com).
 - **Photos:** [Unsplash](https://unsplash.com).
+- **Maps:** [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, drawn with
+  [Leaflet](https://leafletjs.com).

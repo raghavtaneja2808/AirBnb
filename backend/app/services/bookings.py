@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.clock import today, utc_now
 from app.errors import AppError
 from app.models import BookedNight, Booking, Listing
-from app.services.pricing import calculate_price
+from app.services.listings import find_listing
+from app.services.pricing import Price, calculate_price
 
 MAX_NIGHTS = 30
 MAX_DAYS_AHEAD = 365
@@ -38,6 +39,20 @@ def check_stay_dates(check_in: date, check_out: date) -> None:
         raise AppError(422, "invalid_dates", "You can book up to a year ahead.")
     if not 1 <= (check_out - check_in).days <= MAX_NIGHTS:
         raise AppError(422, "invalid_dates", f"Stays can be 1 to {MAX_NIGHTS} nights.")
+
+
+def quote_stay(session: Session, listing: Listing, check_in: date, check_out: date) -> Price:
+    """The price of a stay, or an error if it can't be booked. Checkout uses the same checks."""
+    check_stay_dates(check_in, check_out)
+    nights = nights_between(check_in, check_out)
+    taken = session.scalar(
+        select(BookedNight.night)
+        .where(BookedNight.listing_id == listing.id, BookedNight.night.in_(nights))
+        .limit(1)
+    )
+    if taken:
+        raise dates_unavailable()
+    return calculate_price(listing.nightly_price, listing.cleaning_fee, len(nights))
 
 
 def insert_booking(session: Session, booking: Booking) -> None:
@@ -75,28 +90,17 @@ def _create_booking(session: Session, guest_id: int, request: BookingRequest) ->
     if earlier:
         return _answer_repeat(earlier, request)
 
-    # 2. Can this guest book this home on these dates?
-    check_stay_dates(request.check_in, request.check_out)
-    listing = session.get(Listing, request.listing_id)
-    if listing is None or listing.deleted_at:
-        raise AppError(404, "listing_not_found", "This home is no longer available.")
+    # 2. Can this guest book this home?
+    listing = find_listing(session, request.listing_id)
     if listing.host_id == guest_id:
         raise AppError(403, "own_listing", "You can't book your own home.")
     if not 1 <= request.guest_count <= listing.max_guests:
         raise AppError(422, "too_many_guests", f"This home sleeps {listing.max_guests}.")
 
-    # 3. Are all the nights free?
-    nights = nights_between(request.check_in, request.check_out)
-    taken = session.scalar(
-        select(BookedNight.night)
-        .where(BookedNight.listing_id == listing.id, BookedNight.night.in_(nights))
-        .limit(1)
-    )
-    if taken:
-        raise dates_unavailable()
+    # 3. Are the dates allowed and all the nights free?
+    price = quote_stay(session, listing, request.check_in, request.check_out)
 
     # 4. Does the price match what the guest saw?
-    price = calculate_price(listing.nightly_price, listing.cleaning_fee, len(nights))
     if price.total_price != request.expected_total:
         raise AppError(409, "price_changed", "The price changed. Please review the new total.")
 
@@ -142,4 +146,4 @@ def cancel_booking(write_session: sessionmaker[Session], guest_id: int, booking_
 
 
 def dates_unavailable() -> AppError:
-    return AppError(409, "dates_unavailable", "Someone just booked those dates.")
+    return AppError(409, "dates_unavailable", "Those dates are already booked.")

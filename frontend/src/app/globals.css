@@ -84,6 +84,32 @@
   }
 }
 
+/*
+ * The page behind an open pop-up shouldn't scroll. Hiding the scrollbar would make the page wider
+ * and everything jump, so its space stays reserved.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* OpenStreetMap is colourful. Softer colours keep the attention on the marker. */
+.leaflet-tile-pane {
+  filter: saturate(0.55) brightness(1.06);
+}
+
+/* The marker on a listing's map: our logo's pink circle with a small house inside. */
+.map-home {
+  border-radius: 50%;
+  background: var(--color-brand-dark)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M12 3 2.500 11.200h2.700V20a1 1 0 0 0 1 1h4v-6h3.600v6h4a1 1 0 0 0 1-1v-8.800h2.700z'/%3E%3C/svg%3E")
+    center / 22px no-repeat;
+  box-shadow: var(--shadow-panel);
+}
+
 /* Some people get dizzy from movement and switch it off in their system settings. */
 @media (prefers-reduced-motion: reduce) {
   *,

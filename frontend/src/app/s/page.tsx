@@ -2,25 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ListingCard } from "@/components/listing/listing-card";
 import { Pagination } from "@/components/listing/pagination";
-import { getListingsOnServer } from "@/lib/api/listings";
+import { getListings } from "@/lib/api/listings";
 import { countNights } from "@/lib/dates";
-import { guestCount, parseSearch, searchParams as toParams } from "@/lib/search";
+import { guestCount, parseSearch, searchParams as toParams, toUrlParams } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Search homes | Stays" };
 
 const PAGE_SIZE = 18;
 
 export default async function SearchPage({ searchParams }: PageProps<"/s">) {
-  const url = new URLSearchParams(
-    Object.entries(await searchParams).flatMap(([name, value]) =>
-      typeof value === "string" ? [[name, value]] : [],
-    ),
-  );
+  const url = toUrlParams(await searchParams);
   const search = parseSearch(url);
   const { location, checkIn, checkOut, guests } = search;
   const page = Math.min(Math.max(Math.trunc(Number(url.get("page"))) || 1, 1), 1000);
 
-  const result = await getListingsOnServer({
+  const result = await getListings({
     location: location || undefined,
     check_in: checkIn,
     check_out: checkOut,

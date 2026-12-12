@@ -1,0 +1,74 @@
+import { Star } from "lucide-react";
+import type { ListingDetail, ReviewPage } from "@/lib/api/listings";
+import { plural } from "@/lib/format";
+import { AllReviews } from "./all-reviews";
+import { Laurels } from "./laurels";
+import { ReviewList } from "./review-list";
+
+type Props = { listing: ListingDetail; reviews: ReviewPage };
+
+export function Reviews({ listing, reviews }: Props) {
+  const { rating, rating_count, is_guest_favourite } = listing;
+
+  return (
+    <section id="reviews" className="scroll-mt-20 border-b border-line py-8 sm:py-12">
+      {rating === null ? (
+        <h2 className="text-[22px] leading-[26px] font-medium">No reviews yet</h2>
+      ) : (
+        <>
+          {is_guest_favourite ? (
+            <div className="text-center">
+              <Laurels height={132}>
+                <span className="text-[72px] leading-none font-medium tracking-[-0.04em] sm:text-[100px]">
+                  {rating.toFixed(2)}
+                </span>
+              </Laurels>
+              <h2 className="mt-3 text-[22px] leading-[26px] font-medium">Guest favourite</h2>
+              <p className="mx-auto mt-2 max-w-sm text-lg leading-6 text-muted">
+                One of the most loved homes on Stays, based on {plural(rating_count, "review")}
+              </p>
+            </div>
+          ) : (
+            <h2 className="flex items-center gap-2 text-[22px] leading-[26px] font-medium">
+              <Star size={18} className="fill-current" aria-hidden="true" />
+              {rating.toFixed(2)} · {plural(rating_count, "review")}
+            </h2>
+          )}
+
+          <StarBars counts={listing.star_counts} isCentred={is_guest_favourite} />
+          <ReviewList reviews={reviews.items} className="mt-10 sm:grid-cols-2" />
+          {reviews.total > reviews.items.length && (
+            <AllReviews listingId={listing.id} total={reviews.total} />
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** How many guests gave 5 stars, 4 stars and so on. counts[0] is the number of 1-star reviews. */
+function StarBars({ counts, isCentred }: { counts: number[]; isCentred: boolean }) {
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  return (
+    <div className={`mt-8 max-w-xs ${isCentred ? "mx-auto" : ""}`}>
+      <h3 className="text-xs leading-4 font-medium">Overall rating</h3>
+      <ol className="mt-2 space-y-1">
+        {[5, 4, 3, 2, 1].map((stars) => (
+          <li
+            key={stars}
+            aria-label={`${stars} stars: ${plural(counts[stars - 1], "review")}`}
+            className="flex items-center gap-2 text-xs leading-3"
+          >
+            <span className="w-2">{stars}</span>
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+              <span
+                className="block h-full rounded-full bg-ink"
+                style={{ width: `${(counts[stars - 1] / total) * 100}%` }}
+              />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

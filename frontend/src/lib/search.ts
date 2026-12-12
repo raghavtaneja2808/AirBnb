@@ -1,12 +1,20 @@
-import { countNights, isDay } from "./dates";
-import type { Stay } from "./stay-rules";
+import { isDay, todayInIndia } from "./dates.ts";
+import { canCheckIn, canCheckOut, type Stay } from "./stay-rules.ts";
 
 export type Guests = { adults: number; children: number; infants: number; pets: number };
 export type Search = Stay & { location: string; guests: Guests };
 
 export const MAX_GUESTS = 16;
 
-/** Read a search from the URL. Anything invalid is ignored, because people edit URLs. */
+/** Next.js gives a page its URL parameters as an object. Repeated ones, such as ?a=1&a=2, are skipped. */
+export function toUrlParams(query: Record<string, string | string[] | undefined>): URLSearchParams {
+  const pairs = Object.entries(query).filter(
+    (pair): pair is [string, string] => typeof pair[1] === "string",
+  );
+  return new URLSearchParams(pairs);
+}
+
+/** Read a search from the URL. Anything invalid is ignored: people edit URLs and open old links. */
 export function parseSearch(params: URLSearchParams): Search {
   const count = (name: string) => {
     const value = Number(params.get(name));
@@ -14,7 +22,11 @@ export function parseSearch(params: URLSearchParams): Search {
   };
   const checkIn = params.get("check_in") ?? "";
   const checkOut = params.get("check_out") ?? "";
-  const hasDates = isDay(checkIn) && isDay(checkOut) && countNights(checkIn, checkOut) > 0;
+  const hasDates =
+    isDay(checkIn) &&
+    isDay(checkOut) &&
+    canCheckIn(checkIn, todayInIndia()) &&
+    canCheckOut(checkOut, checkIn);
 
   return {
     location: params.get("location") ?? "",
@@ -46,6 +58,13 @@ export function searchParams(search: Search): URLSearchParams {
 /** Infants and pets don't count towards the number of guests a home allows. */
 export function guestCount(guests: Guests): number {
   return guests.adults + guests.children;
+}
+
+/** Change a search to suit one home: at least one adult, no more people than fit, no unwanted pets. */
+export function fitGuests(guests: Guests, maxGuests: number, petsAllowed: boolean): Guests {
+  const adults = Math.min(Math.max(guests.adults, 1), maxGuests);
+  const children = Math.min(guests.children, maxGuests - adults);
+  return { ...guests, adults, children, pets: petsAllowed ? guests.pets : 0 };
 }
 
 export function describeGuests(guests: Guests): string {

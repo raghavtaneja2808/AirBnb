@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { getListingsInBrowser, type ListingPage } from "@/lib/api/listings";
+import { getListings, type ListingPage } from "@/lib/api/listings";
 import { CardSkeleton } from "./card-skeleton";
 import { ListingCard } from "./listing-card";
 
@@ -18,7 +18,7 @@ type Props = {
 export function InfiniteListingGrid({ title, firstPage, pageSize, eager = false }: Props) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isError } = useInfiniteQuery({
     queryKey: ["listings", { pageSize }],
-    queryFn: ({ pageParam }) => getListingsInBrowser({ page: pageParam, page_size: pageSize }),
+    queryFn: ({ pageParam }) => getListings({ page: pageParam, page_size: pageSize }),
     initialPageParam: 1,
     initialData: { pages: [firstPage], pageParams: [1] },
     getNextPageParam: (last) => (last.page < last.pages ? last.page + 1 : undefined),

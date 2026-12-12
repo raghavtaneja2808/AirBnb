@@ -21,6 +21,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Listing */
+        get: operations["get_listing_api_listings__listing_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{listing_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reviews */
+        get: operations["get_reviews_api_listings__listing_id__reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{listing_id}/booked-nights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Booked Nights */
+        get: operations["get_booked_nights_api_listings__listing_id__booked_nights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{listing_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quote
+         * @description The price of a stay. Only the server calculates prices; the website just shows them.
+         */
+        get: operations["get_quote_api_listings__listing_id__quote_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -45,15 +116,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AmenityInfo */
+        AmenityInfo: {
+            /** Slug */
+            slug: string;
+            /** Label */
+            label: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
-         * ListingCard
-         * @description What one card on the home page needs.
+         * HostInfo
+         * @description The host, with totals over all of their homes.
          */
+        HostInfo: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Bio */
+            bio: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Rating */
+            rating: number | null;
+            /** Rating Count */
+            rating_count: number;
+            /** Is Superhost */
+            is_superhost: boolean;
+        };
+        /** ListingCard */
         ListingCard: {
             /** Id */
             id: number;
@@ -67,8 +165,6 @@ export interface components {
             state: string;
             /** Nightly Price */
             nightly_price: number;
-            /** Stay Price */
-            stay_price: number | null;
             /** Rating */
             rating: number | null;
             /** Rating Count */
@@ -77,11 +173,105 @@ export interface components {
             is_guest_favourite: boolean;
             /** Photos */
             photos: string[];
+            /** Stay Price */
+            stay_price: number | null;
+        };
+        /**
+         * ListingDetail
+         * @description Everything on the page of one home, except reviews and booked nights.
+         */
+        ListingDetail: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Property Type */
+            property_type: string;
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /** Nightly Price */
+            nightly_price: number;
+            /** Rating */
+            rating: number | null;
+            /** Rating Count */
+            rating_count: number;
+            /** Is Guest Favourite */
+            is_guest_favourite: boolean;
+            /** Photos */
+            photos: string[];
+            /** Description */
+            description: string;
+            /** Room Type */
+            room_type: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Max Guests */
+            max_guests: number;
+            /** Bedrooms */
+            bedrooms: number;
+            /** Beds */
+            beds: number;
+            /** Bathrooms */
+            bathrooms: number;
+            /** Star Counts */
+            star_counts: number[];
+            /** Amenities */
+            amenities: components["schemas"]["AmenityInfo"][];
+            host: components["schemas"]["HostInfo"];
         };
         /** ListingPage */
         ListingPage: {
             /** Items */
             items: components["schemas"]["ListingCard"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
+        };
+        /** Price */
+        Price: {
+            /** Nights */
+            nights: number;
+            /** Nightly Price */
+            nightly_price: number;
+            /** Cleaning Fee */
+            cleaning_fee: number;
+            /** Service Fee */
+            service_fee: number;
+            /** Total Price */
+            total_price: number;
+        };
+        /** ReviewInfo */
+        ReviewInfo: {
+            /** Id */
+            id: number;
+            /** Guest Name */
+            guest_name: string;
+            /**
+             * Guest Joined At
+             * Format: date-time
+             */
+            guest_joined_at: string;
+            /** Rating */
+            rating: number;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ReviewPage */
+        ReviewPage: {
+            /** Items */
+            items: components["schemas"]["ReviewInfo"][];
             /** Total */
             total: number;
             /** Page */
@@ -135,6 +325,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_listing_api_listings__listing_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reviews_api_listings__listing_id__reviews_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                listing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_booked_nights_api_listings__listing_id__booked_nights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quote_api_listings__listing_id__quote_get: {
+        parameters: {
+            query: {
+                check_in: string;
+                check_out: string;
+            };
+            header?: never;
+            path: {
+                listing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Price"];
                 };
             };
             /** @description Validation Error */

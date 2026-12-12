@@ -2,8 +2,16 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { addMonths, formatDay, monthSquares, todayInIndia, type Day } from "@/lib/dates";
-import { canCheckIn, canCheckOut, MAX_DAYS_AHEAD, pickDay, type Stay } from "@/lib/stay-rules";
+import { addDays, addMonths, formatDay, monthSquares, todayInIndia, type Day } from "@/lib/dates";
+import {
+  canCheckIn,
+  canCheckOut,
+  MAX_DAYS_AHEAD,
+  MAX_NIGHTS,
+  NO_NIGHTS,
+  pickDay,
+  type Stay,
+} from "@/lib/stay-rules";
 
 type Props = {
   stay: Stay;
@@ -12,13 +20,18 @@ type Props = {
   bookedNights?: ReadonlySet<Day>;
 };
 
-const NO_NIGHTS: ReadonlySet<Day> = new Set();
-
 /** Two months side by side on larger screens, one month on phones. */
 export function DateRangeCalendar({ stay, onChange, bookedNights = NO_NIGHTS }: Props) {
   const today = todayInIndia();
   const thisMonth = today.slice(0, 7);
+  // The latest possible checkout: arrive on the last bookable day and stay as long as allowed.
+  const lastMonth = addDays(today, MAX_DAYS_AHEAD + MAX_NIGHTS).slice(0, 7);
   const [month, setMonth] = useState(stay.checkIn?.slice(0, 7) ?? thisMonth);
+
+  function pick(day: Day) {
+    // The chosen days always look clickable, but may not be possible as a new check-in.
+    if (isEnabled(day, stay, today, bookedNights)) onChange(pickDay(stay, day, bookedNights));
+  }
 
   return (
     <div className="relative">
@@ -33,7 +46,7 @@ export function DateRangeCalendar({ stay, onChange, bookedNights = NO_NIGHTS }: 
       <MonthButton
         label="Next month"
         className="right-0"
-        disabled={month >= addMonths(thisMonth, Math.floor(MAX_DAYS_AHEAD / 31))}
+        disabled={month >= lastMonth}
         onClick={() => setMonth(addMonths(month, 1))}
       >
         <ChevronRight size={18} />
@@ -65,7 +78,7 @@ export function DateRangeCalendar({ stay, onChange, bookedNights = NO_NIGHTS }: 
                     stay={stay}
                     enabled={isEnabled(day, stay, today, bookedNights)}
                     crossOut={bookedNights !== NO_NIGHTS}
-                    onClick={() => onChange(pickDay(stay, day, bookedNights))}
+                    onClick={() => pick(day)}
                   />
                 ),
               )}
@@ -113,7 +126,12 @@ function DayButton({ day, stay, enabled, crossOut, onClick }: DayButtonProps) {
         type="button"
         disabled={!enabled && !isStart && !isEnd}
         onClick={onClick}
-        aria-label={formatDay(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        aria-label={formatDay(day, {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })}
         aria-pressed={isStart || isEnd}
         className={`mx-auto grid aspect-square w-full max-w-[52px] place-items-center rounded-full border border-transparent font-medium enabled:hover:border-ink disabled:font-normal disabled:text-[#c1c1c1] aria-pressed:bg-ink aria-pressed:text-white ${
           crossOut ? "disabled:line-through" : ""

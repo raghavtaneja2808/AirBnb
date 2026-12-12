@@ -22,7 +22,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={googleSans.variable}>
+    // The attribute tells Next.js that links like #reviews scroll smoothly, but new pages should not.
+    <html lang="en" data-scroll-behavior="smooth" className={`scroll-smooth ${googleSans.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <QueryProvider>
           <SiteHeader />

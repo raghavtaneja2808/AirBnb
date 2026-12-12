@@ -10,9 +10,22 @@ const ROWS: { name: keyof Guests; label: string; hint: string; max: number }[] =
   { name: "pets", label: "Pets", hint: "Bringing a service animal?", max: 5 },
 ];
 
-type Props = { guests: Guests; onChange: (guests: Guests) => void; maxGuests?: number };
+type Props = {
+  guests: Guests;
+  onChange: (guests: Guests) => void;
+  /** A search can leave the guests empty. A booking needs at least one adult. */
+  minAdults?: number;
+  maxGuests?: number;
+  petsAllowed?: boolean;
+};
 
-export function GuestPicker({ guests, onChange, maxGuests = MAX_GUESTS }: Props) {
+export function GuestPicker({
+  guests,
+  onChange,
+  minAdults = 0,
+  maxGuests = MAX_GUESTS,
+  petsAllowed = true,
+}: Props) {
   const othersNeedAnAdult = guests.children + guests.infants + guests.pets > 0;
 
   function change(name: keyof Guests, step: number) {
@@ -25,14 +38,17 @@ export function GuestPicker({ guests, onChange, maxGuests = MAX_GUESTS }: Props)
   return (
     <ul className="divide-y divide-divider">
       {ROWS.map(({ name, label, hint, max }) => {
-        const min = name === "adults" && othersNeedAnAdult ? 1 : 0;
+        const min = name === "adults" ? Math.max(minAdults, othersNeedAnAdult ? 1 : 0) : 0;
         const countsAsGuest = name === "adults" || name === "children";
-        const isFull = countsAsGuest && guestCount(guests) >= maxGuests;
+        const isFull =
+          (countsAsGuest && guestCount(guests) >= maxGuests) || (name === "pets" && !petsAllowed);
         return (
           <li key={name} className="flex items-center justify-between py-6 first:pt-0 last:pb-0">
             <div>
               <p className="text-base leading-5 font-medium">{label}</p>
-              <p className="mt-0.5 text-muted">{hint}</p>
+              <p className="mt-0.5 text-muted">
+                {name === "pets" && !petsAllowed ? "Not allowed at this home" : hint}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <StepButton

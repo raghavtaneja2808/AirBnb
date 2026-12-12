@@ -19,12 +19,16 @@ import { TabChips, Tabs } from "./tabs";
 export function SiteHeader() {
   const pathname = usePathname();
   const hasTabs = pathname === "/" || pathname === "/homes";
+  // A home's page has its own bar that follows you down, so there this one scrolls away.
+  // On phones that page starts with the photos instead of a header.
+  const isRoom = pathname.startsWith("/rooms/");
+  const room = isRoom ? "max-sm:hidden sm:h-[97px]" : "h-20 sm:h-[97px]";
 
   return (
-    <div className={hasTabs ? "h-[140px] sm:h-[201px]" : "h-20 sm:h-[97px]"}>
+    <div className={hasTabs ? "h-[140px] sm:h-[201px]" : room}>
       {/* The header reads the search in the URL, which isn't known yet for pages built in advance. */}
       <Suspense>
-        <Header hasTabs={hasTabs} />
+        <Header hasTabs={hasTabs} isSticky={!isRoom} />
       </Suspense>
     </div>
   );
@@ -34,7 +38,7 @@ export function SiteHeader() {
  * Tall at the top of "All" and "Homes", with tabs and the large search bar. Everywhere else it is
  * short, with a small search button that opens the large bar.
  */
-function Header({ hasTabs }: { hasTabs: boolean }) {
+function Header({ hasTabs, isSticky }: { hasTabs: boolean; isSticky: boolean }) {
   const params = useSearchParams();
   const search = parseSearch(new URLSearchParams(params));
   const [isScrolled, setIsScrolled] = useState(false);
@@ -80,7 +84,7 @@ function Header({ hasTabs }: { hasTabs: boolean }) {
       />
 
       <header
-        className={`fixed inset-x-0 top-0 z-40 hidden border-b border-line bg-linear-to-b from-white to-[#f8f8f8] transition-[height] duration-450 ease-spring sm:block ${
+        className={`${isSticky ? "fixed" : "absolute"} inset-x-0 top-0 z-40 hidden border-b border-line bg-linear-to-b from-white to-[#f8f8f8] transition-[height] duration-450 ease-spring sm:block ${
           isTall ? "h-[201px]" : "h-[97px]"
         }`}
       >
