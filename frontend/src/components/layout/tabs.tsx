@@ -1,15 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { prepareTabIcon, replayTabIcon, TabIcon } from "./tab-icon";
 
 const TABS = [
-  { label: "All", icon: "/icons/all.webp", href: "/" },
-  { label: "Homes", icon: "/icons/homes.webp", href: "/homes" },
-  { label: "Experiences", icon: "/icons/experiences.webp", href: "/coming-soon" },
-  { label: "Services", icon: "/icons/services.webp", href: "/coming-soon" },
+  { label: "All", icon: "all", href: "/" },
+  { label: "Homes", icon: "homes", href: "/homes" },
+  { label: "Experiences", icon: "experiences", href: "/experiences" },
+  { label: "Services", icon: "services", href: "/services" },
 ];
 
 /** Search results only show homes, so they count as part of the Homes tab. */
@@ -43,17 +43,16 @@ export function Tabs() {
           key={label}
           href={href}
           aria-current={href === current ? "true" : undefined}
+          onPointerEnter={() => prepareTabIcon(icon)}
+          onClick={(event) => replayTabIcon(event.currentTarget)}
           className="group flex items-center gap-2 pt-2 pr-1 pb-[9px] font-medium text-muted transition-colors hover:text-ink aria-[current]:text-ink"
         >
-          <Image
-            src={icon}
-            alt=""
-            width={44}
-            height={44}
-            unoptimized
+          <span
             style={{ animationDelay: `${index * 160}ms` }}
             className="-m-0.5 animate-pop-in transition-[scale] duration-200 group-hover:scale-110"
-          />
+          >
+            <TabIcon name={icon} size={44} isCurrent={href === current} />
+          </span>
           {label}
         </Link>
       ))}
@@ -82,9 +81,10 @@ export function TabChips() {
           key={label}
           href={href}
           aria-current={href === current ? "true" : undefined}
+          onClick={(event) => replayTabIcon(event.currentTarget)}
           className="flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 font-medium shadow-chip aria-[current]:shadow-chip-pressed"
         >
-          <Image src={icon} alt="" width={24} height={24} unoptimized />
+          <TabIcon name={icon} size={24} isCurrent={href === current} />
           {label}
         </Link>
       ))}

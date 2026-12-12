@@ -48,6 +48,14 @@
     }
   }
 
+  /* The icon of the chosen tab: 48 frames side by side, shown one after the other. */
+  --animate-film: film 1.6s steps(47) both;
+  @keyframes film {
+    to {
+      translate: calc(-100% * 47 / 48);
+    }
+  }
+
   --breakpoint-*: initial;
   --breakpoint-sm: 744px;
   --breakpoint-md: 950px;

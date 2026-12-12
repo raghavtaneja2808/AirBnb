@@ -12,13 +12,16 @@ import { Logo } from "./logo";
 import { MainMenu } from "./main-menu";
 import { TabChips, Tabs } from "./tabs";
 
+/** The pages behind the tabs. Only these show the tabs at the top. */
+const TAB_PAGES = ["/", "/homes", "/experiences", "/services"];
+
 /**
  * Keeps room for the header, which floats above the page. The room never changes size while the
  * header grows and shrinks, so the page below doesn't jump.
  */
 export function SiteHeader() {
   const pathname = usePathname();
-  const hasTabs = pathname === "/" || pathname === "/homes";
+  const hasTabs = TAB_PAGES.includes(pathname);
   // A home's page has its own bar that follows you down, so there this one scrolls away.
   // On phones that page starts with the photos instead of a header.
   const isRoom = pathname.startsWith("/rooms/");
@@ -35,7 +38,7 @@ export function SiteHeader() {
 }
 
 /**
- * Tall at the top of "All" and "Homes", with tabs and the large search bar. Everywhere else it is
+ * Tall at the top of the tab pages, with tabs and the large search bar. Everywhere else it is
  * short, with a small search button that opens the large bar.
  */
 function Header({ hasTabs, isRoom }: { hasTabs: boolean; isRoom: boolean }) {
