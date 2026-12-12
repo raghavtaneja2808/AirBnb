@@ -11,6 +11,14 @@ const nextConfig: NextConfig = {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },
 
+  // Photos are resized by Unsplash's CDN, not by our small server.
+  images: {
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
+    imageSizes: [240, 320, 480],
+    deviceSizes: [640, 960, 1440, 1920],
+  },
+
   turbopack: {
     rules: {
       "*.css": {

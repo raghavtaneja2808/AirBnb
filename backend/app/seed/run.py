@@ -117,8 +117,12 @@ def choose_amenities(
 
 def add_stays(session: Session, rng: random.Random, listing: Listing, guests: list[User]) -> None:
     """Walk back from today adding finished, reviewed stays, then forward adding upcoming ones."""
+    # About half the homes are excellent and only get five-star reviews.
+    excellent = rng.random() < 0.5
+    reviews = [review for review in data.REVIEWS if review[0] == 5 or not excellent]
+
     check_out = today() - timedelta(days=rng.randint(1, 6))
-    for stars, text in rng.sample(data.REVIEWS, rng.randint(3, 9)):
+    for stars, text in rng.sample(reviews, rng.randint(4, 9)):
         nights = rng.randint(1, 5)
         check_in = check_out - timedelta(days=nights)
         booking = add_stay(session, rng, listing, guests, check_in, nights)

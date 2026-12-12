@@ -1,24 +1,48 @@
-// Render on every request. The build has no API to call.
-export const revalidate = 0;
+import { InfiniteListingGrid } from "@/components/listing/infinite-listing-grid";
+import { ListingRow } from "@/components/listing/listing-row";
+import { CategoryStrip } from "@/components/search/category-strip";
+import { getListingsOnServer } from "@/lib/api/listings";
+import { CATEGORIES } from "@/lib/categories";
 
-type Health = { status: string; sqlite_version: string };
+const ROW_CITIES = ["Goa", "Manali", "Udaipur"];
+const PAGE_SIZE = 21;
 
-async function getHealth(): Promise<Health> {
-  const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8000";
-  const response = await fetch(`${apiOrigin}/api/health`);
-  if (!response.ok) throw new Error(`API returned ${response.status}`);
-  return response.json();
-}
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  // Ignore categories that don't exist, such as /?category=abc.
+  const requested = (await searchParams).category;
+  const category = CATEGORIES.find(({ slug }) => slug === requested);
 
-export default async function HomePage() {
-  const health = await getHealth();
+  // Ask for everything at the same time instead of one after another.
+  const [firstPage, ...rows] = await Promise.all([
+    getListingsOnServer({ category: category?.slug, page: 1, page_size: PAGE_SIZE }),
+    ...(category ? [] : ROW_CITIES.map((city) => getListingsOnServer({ city, page_size: 12 }))),
+  ]);
 
   return (
-    <main className="p-12">
-      <h1 className="text-3xl font-semibold">Stays</h1>
-      <p className="mt-2">
-        API: {health.status}, SQLite {health.sqlite_version}
-      </p>
-    </main>
+    <>
+      <CategoryStrip selected={category?.slug} />
+
+      {rows.map((row, index) => (
+        <ListingRow
+          key={ROW_CITIES[index]}
+          title={`Popular homes in ${ROW_CITIES[index]}`}
+          listings={row.items}
+          eager={index === 0}
+        />
+      ))}
+
+      <section className="page-x pt-8">
+        <h2 className="mb-4 text-lg leading-6 font-medium sm:text-[22px] sm:leading-[26px]">
+          {category ? category.label : "More homes to explore"}
+        </h2>
+        {/* The key starts a fresh grid for each category. */}
+        <InfiniteListingGrid
+          key={category?.slug ?? "all"}
+          firstPage={firstPage}
+          category={category?.slug}
+          pageSize={PAGE_SIZE}
+        />
+      </section>
+    </>
   );
 }

@@ -1,0 +1,92 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRef, useState } from "react";
+
+type Props = { photos: string[]; alt: string; href: string; eager: boolean };
+
+/** Swipe or use the arrows. The browser does the sliding, through CSS scroll snapping. */
+export function PhotoCarousel({ photos, alt, href, eager }: Props) {
+  const track = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  // Load only the cover at first, and the rest once the visitor shows interest.
+  const [interested, setInterested] = useState(false);
+  const visible = interested ? photos : photos.slice(0, 1);
+
+  function slide(step: number) {
+    const element = track.current;
+    element?.scrollBy({ left: step * element.clientWidth, behavior: "smooth" });
+  }
+
+  return (
+    <div
+      className="group/photos relative aspect-20/19 overflow-hidden rounded-card bg-divider"
+      onMouseEnter={() => setInterested(true)}
+      onTouchStart={() => setInterested(true)}
+      onFocus={() => setInterested(true)}
+    >
+      <div
+        ref={track}
+        className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        onScroll={(event) => {
+          const { scrollLeft, clientWidth } = event.currentTarget;
+          setIndex(Math.round(scrollLeft / clientWidth));
+        }}
+      >
+        {visible.map((photo, position) => (
+          <Link
+            key={photo}
+            href={href}
+            prefetch={false}
+            tabIndex={-1}
+            className="relative h-full w-full shrink-0 snap-start"
+          >
+            <Image
+              src={photo}
+              alt={position === 0 ? alt : ""}
+              fill
+              sizes="(min-width: 1440px) 14vw, (min-width: 1128px) 17vw, (min-width: 950px) 20vw, (min-width: 744px) 25vw, 50vw"
+              loading={eager && position === 0 ? "eager" : "lazy"}
+              className="object-cover"
+            />
+          </Link>
+        ))}
+      </div>
+
+      {index > 0 && <Arrow direction="left" onClick={() => slide(-1)} />}
+      {interested && index < photos.length - 1 && (
+        <Arrow direction="right" onClick={() => slide(1)} />
+      )}
+
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1 opacity-0 transition-opacity group-hover/photos:opacity-100"
+        aria-hidden="true"
+      >
+        {photos.map((photo, position) => (
+          <span
+            key={photo}
+            className={`size-1.5 rounded-full bg-white ${position === index ? "" : "opacity-60"}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Arrow({ direction, onClick }: { direction: "left" | "right"; onClick: () => void }) {
+  const Icon = direction === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={direction === "left" ? "Previous photo" : "Next photo"}
+      className={`absolute top-1/2 hidden size-7 -translate-y-1/2 place-items-center rounded-full bg-white/90 opacity-0 shadow-float transition-opacity group-hover/photos:opacity-100 hover:bg-white focus-visible:opacity-100 sm:grid ${
+        direction === "left" ? "left-2" : "right-2"
+      }`}
+    >
+      <Icon size={16} />
+    </button>
+  );
+}

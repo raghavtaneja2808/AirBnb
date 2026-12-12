@@ -22,6 +22,7 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js 24.
 # Terminal 1: API on http://localhost:8000
 cd backend
 uv sync
+uv run python -m app.seed.run          # add sample data (--reset starts again)
 uv run uvicorn app.main:app --reload
 
 # Terminal 2: website on http://localhost:3000
@@ -36,7 +37,8 @@ API docs: http://localhost:8000/api/docs
 
 ```bash
 cp .env.example .env
-docker compose up --build   # http://localhost:8080
+docker compose up --build -d            # http://localhost:8080
+docker compose exec backend python -m app.seed.run
 ```
 
 ## Checks

@@ -1,10 +1,81 @@
 @import "tailwindcss";
 
+/* Design tokens, measured on airbnb.com. Each one becomes a class, such as text-muted. */
+@theme {
+  --color-ink: #222222;
+  --color-muted: #6c6c6c;
+  --color-line: #dddddd;
+  --color-divider: #ebebeb;
+  --color-surface: #f7f7f7;
+  --color-brand: #ff385c;
+  --color-brand-dark: #da1249;
+
+  --radius-card: 20px;
+
+  --shadow-search: 0 0 0 1px rgb(0 0 0 / 0.02), 0 8px 24px rgb(0 0 0 / 0.1);
+  --shadow-float: 0 0 0 1px rgb(0 0 0 / 0.02), 0 2px 4px rgb(0 0 0 / 0.16);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 744px;
+  --breakpoint-md: 950px;
+  --breakpoint-lg: 1128px;
+  --breakpoint-xl: 1440px;
+}
+
 @theme inline {
   --font-sans: var(--font-figtree);
 }
 
-body {
-  background: #ffffff;
-  color: #222222;
+@layer base {
+  body {
+    background: white;
+    color: var(--color-ink);
+    font-size: 14px;
+    line-height: 18px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* The page's side padding, shared by the header, content and footer. */
+@utility page-x {
+  padding-inline: 24px;
+  @variant sm {
+    padding-inline: 32px;
+  }
+  @variant lg {
+    padding-inline: 48px;
+  }
+}
+
+/* How many cards fit side by side. Grids and carousels both use --columns. */
+@utility card-columns {
+  --columns: 2;
+  @variant sm {
+    --columns: 4;
+  }
+  @variant md {
+    --columns: 5;
+  }
+  @variant lg {
+    --columns: 6;
+  }
+  @variant xl {
+    --columns: 7;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
