@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { FiltersButton } from "@/components/filters/filters-button";
 import { ListingCard } from "@/components/listing/listing-card";
 import { Pagination } from "@/components/listing/pagination";
+import { NoResults } from "@/components/search/no-results";
 import { getListings } from "@/lib/api/listings";
+import { addFilters, countFilters, parseFilters } from "@/lib/filters";
 import { plural } from "@/lib/format";
 import { guestCount, parseSearch, searchParams as toParams, toUrlParams } from "@/lib/search";
 
@@ -16,43 +18,43 @@ type Props = { searchParams: Promise<{ [name: string]: string | string[] | undef
 export default async function SearchPage({ searchParams }: Props) {
   const url = toUrlParams(await searchParams);
   const search = parseSearch(url);
+  const filters = parseFilters(url);
   const { location, checkIn, checkOut, guests } = search;
   const page = readPage(url.get("page"));
 
-  const result = await getListings({
-    location,
-    check_in: checkIn,
-    check_out: checkOut,
-    guests: guestCount(guests),
-    page,
-    page_size: PAGE_SIZE,
-  });
+  const result = await getListings(
+    {
+      location,
+      check_in: checkIn,
+      check_out: checkOut,
+      guests: guestCount(guests),
+      page,
+      page_size: PAGE_SIZE,
+    },
+    filters,
+  );
   const homes = plural(result.total, "home");
 
-  /** The link to another page of the same search. */
+  /** The link to another page of the same search, with the same filters. */
   function hrefFor(target: number) {
     const params = toParams(search);
+    addFilters(params, filters);
     if (target > 1) params.set("page", String(target));
     return `/s?${params}`;
   }
 
+  // The same search without any filters, offered when nothing matches.
+  const withoutFilters = countFilters(filters) > 0 ? `/s?${toParams(search)}` : null;
+
   return (
     <div className="page-x pt-6">
-      <h1 className="font-medium">{location ? `${homes} in ${location}` : homes}</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-medium">{location ? `${homes} in ${location}` : homes}</h1>
+        <FiltersButton search={search} filters={filters} />
+      </div>
 
       {result.items.length === 0 ? (
-        <div className="py-20 text-center">
-          <h2 className="text-[22px] leading-[26px] font-medium">No exact matches</h2>
-          <p className="mt-2 text-base text-muted">
-            Try changing your dates, number of guests or destination.
-          </p>
-          <Link
-            href="/homes"
-            className="mt-6 inline-block rounded-lg border border-ink px-6 py-3 font-medium hover:bg-surface"
-          >
-            See all homes
-          </Link>
-        </div>
+        <NoResults withoutFilters={withoutFilters} />
       ) : (
         <ul className="mt-6 grid gap-x-3 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {result.items.map((listing, index) => (

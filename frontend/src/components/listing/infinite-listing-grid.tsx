@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { FiltersButton } from "@/components/filters/filters-button";
 import { getListings } from "@/lib/api/listings";
 import type { ListingPage } from "@/lib/api/types";
 import { CardSkeleton } from "./card-skeleton";
@@ -47,7 +48,11 @@ export function InfiniteListingGrid({ title, firstPage, pageSize, eager = false 
 
   return (
     <section className="page-x pt-8">
-      <h2 className="mb-4 text-lg leading-6 font-medium sm:text-xl sm:leading-6">{title}</h2>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 className="text-lg leading-6 font-medium sm:text-xl sm:leading-6">{title}</h2>
+        {/* Nothing is searched here yet, so the pop-up starts empty and leads to /s. */}
+        <FiltersButton />
+      </div>
       <ul className="card-columns grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-x-3 gap-y-6">
         {listings.map((listing, index) => (
           <li key={listing.id}>

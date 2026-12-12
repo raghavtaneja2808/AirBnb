@@ -20,13 +20,23 @@ type Props = {
    */
   size?: "window" | "small" | "screen";
   footer?: ReactNode;
+  /** Show the title in the middle of the top bar, as Airbnb's Filters pop-up does. */
+  showTitle?: boolean;
 };
 
 /**
  * A pop-up built on the browser's own <dialog>. showModal() keeps the keyboard inside it, closes
  * it with Escape and gives focus back afterwards, so we don't write any of that ourselves.
  */
-export function Dialog({ title, isOpen, onClose, children, size = "window", footer }: Props) {
+export function Dialog({
+  title,
+  isOpen,
+  onClose,
+  children,
+  size = "window",
+  footer,
+  showTitle = false,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Stays true until the closing animation ends, so the pop-up doesn't empty while it slides away.
   const [isShown, setIsShown] = useState(false);
@@ -67,7 +77,16 @@ export function Dialog({ title, isOpen, onClose, children, size = "window", foot
     >
       {(isOpen || isShown) && (
         <div className={`flex flex-col ${size === "screen" ? "h-dvh" : "max-h-[90dvh]"}`}>
-          <header className="flex h-16 shrink-0 items-center px-6">
+          <header
+            className={`relative flex h-16 shrink-0 items-center px-6 ${
+              showTitle ? "border-b border-line" : ""
+            }`}
+          >
+            {showTitle && (
+              <h2 className="absolute inset-x-16 text-center text-base leading-5 font-medium">
+                {title}
+              </h2>
+            )}
             <button
               type="button"
               aria-label="Close"

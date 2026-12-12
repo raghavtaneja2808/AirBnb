@@ -8,11 +8,17 @@ export type Search = Stay & { location: string; guests: Guests };
 export const MAX_GUESTS = 16;
 export const NO_GUESTS: Guests = { adults: 0, children: 0, infants: 0, pets: 0 };
 
-/** Next.js gives a page its URL parameters as an object. Repeated ones, such as ?a=1&a=2, are skipped. */
+/**
+ * Next.js gives a page its URL parameters as an object. A repeated one, such as
+ * ?amenities=wifi&amenities=pool, arrives as a list, and we keep every value.
+ */
 export function toUrlParams(query: Record<string, string | string[] | undefined>): URLSearchParams {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
-    if (typeof value === "string") params.set(name, value);
+    if (typeof value === "string") params.append(name, value);
+    if (Array.isArray(value)) {
+      for (const item of value) params.append(name, item);
+    }
   }
   return params;
 }

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.clock import as_utc, today
 from app.errors import AppError
-from app.models import Amenity, BookedNight, Booking, Listing, Review, User
+from app.models import Amenity, BookedNight, Booking, Listing, ListingAmenity, Review, User
 from app.schemas.listings import (
     AmenityInfo,
     HostInfo,
@@ -75,6 +75,29 @@ def search_conditions(search: ListingSearch) -> list:
             BookedNight.night >= search.check_in, BookedNight.night < search.check_out
         )
         conditions.append(Listing.id.not_in(booked_homes))
+    conditions += filter_conditions(search)
+    return conditions
+
+
+def filter_conditions(search: ListingSearch) -> list:
+    """The conditions for the Filters pop-up: price, type of place, property type and amenities."""
+    conditions = []
+    if search.min_price is not None:
+        conditions.append(Listing.nightly_price >= search.min_price)
+    if search.max_price is not None:
+        conditions.append(Listing.nightly_price <= search.max_price)
+    if search.room_type:
+        conditions.append(Listing.room_type == search.room_type)
+    if search.property_type:
+        conditions.append(Listing.property_type.in_(search.property_type))
+    # One condition for each amenity, so a home must have every one of them.
+    for slug in search.amenities:
+        homes_with_it = (
+            select(ListingAmenity.listing_id)
+            .join(Amenity, Amenity.id == ListingAmenity.amenity_id)
+            .where(Amenity.slug == slug)
+        )
+        conditions.append(Listing.id.in_(homes_with_it))
     return conditions
 
 

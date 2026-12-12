@@ -1,11 +1,12 @@
 // Every question the website asks the backend about homes.
 
 import type { Day } from "@/lib/dates";
+import { addFilters, NO_FILTERS, type Filters } from "@/lib/filters";
 import { getJson } from "./client";
 import type { Amenity, ListingDetail, ListingPage, Price, ReviewPage } from "./types";
 
 /** Which homes to list. Everything is optional. */
-type Filters = {
+type ListingQuery = {
   location?: string;
   guests?: number;
   check_in?: Day | null;
@@ -14,12 +15,14 @@ type Filters = {
   page_size?: number;
 };
 
-export function getListings(filters: Filters) {
-  // { location: "Goa", page: 1 } becomes "location=Goa&page=1". Empty filters are left out.
+/** One page of homes. `filters` are the choices in the Filters pop-up, such as price and amenities. */
+export function getListings(query: ListingQuery, filters: Filters = NO_FILTERS) {
+  // { location: "Goa", page: 1 } becomes "location=Goa&page=1". Empty fields are left out.
   const params = new URLSearchParams();
-  for (const [name, value] of Object.entries(filters)) {
+  for (const [name, value] of Object.entries(query)) {
     if (value) params.set(name, String(value));
   }
+  addFilters(params, filters);
   return getJson<ListingPage>(`/api/listings?${params}`);
 }
 
