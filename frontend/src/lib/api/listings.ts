@@ -2,7 +2,7 @@
 
 import type { Day } from "@/lib/dates";
 import { getJson } from "./client";
-import type { ListingDetail, ListingPage, Price, ReviewPage } from "./types";
+import type { Amenity, ListingDetail, ListingPage, Price, ReviewPage } from "./types";
 
 /** Which homes to list. Everything is optional. */
 type Filters = {
@@ -39,4 +39,9 @@ export function getBookedNights(id: number) {
 /** What these dates cost, or an error if they can't be booked. */
 export function getQuote(id: number, checkIn: Day, checkOut: Day) {
   return getJson<Price>(`/api/listings/${id}/quote?check_in=${checkIn}&check_out=${checkOut}`);
+}
+
+/** Every amenity a home can have. */
+export function getAmenities() {
+  return getJson<Amenity[]>("/api/amenities");
 }

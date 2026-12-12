@@ -5,10 +5,11 @@ Annotated[type, Depends(function)] means: call this function, and pass me what i
 
 from typing import Annotated
 
-from fastapi import Cookie, Depends
+from fastapi import Cookie, Depends, Path
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.database import WriteSession, read_session
+from app.errors import AppError
 from app.models import User
 from app.services.accounts import find_user
 
@@ -32,3 +33,16 @@ def visitor(session: Read, login_token: Annotated[str | None, Cookie()] = None) 
 
 
 Visitor = Annotated[User | None, Depends(visitor)]
+
+
+def logged_in_user(user: Visitor) -> User:
+    """For routes that need an account. Everyone else gets an error instead."""
+    if user is None:
+        raise AppError(401, "login_required", "Please log in first.")
+    return user
+
+
+LoggedIn = Annotated[User, Depends(logged_in_user)]
+
+# The id in the URL. SQLite can't look up a number above this limit.
+ListingId = Annotated[int, Path(ge=1, le=2**63 - 1)]

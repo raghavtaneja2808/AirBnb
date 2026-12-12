@@ -87,7 +87,8 @@ class Listing(Base):
     description: Mapped[str]
     property_type: Mapped[str]  # "Villa", "Flat", "Cabin"...
     room_type: Mapped[str]  # "entire_home" or "private_room"
-    category: Mapped[str]  # the kind of place: "beach", "mountains"...
+    # Groups the sample homes: "beach", "mountains"... Hosts don't choose one.
+    category: Mapped[str] = mapped_column(default="")
     city: Mapped[str]
     state: Mapped[str]
     lat: Mapped[float]
@@ -102,6 +103,8 @@ class Listing(Base):
     rating_sum: Mapped[int] = mapped_column(default=0)
     rating_count: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
+    # The host can hide a home for a while. Guests then can't find or book it.
+    is_listed: Mapped[bool] = mapped_column(default=True)
     # Deleting only hides a listing, so guests keep their past trips.
     deleted_at: Mapped[datetime | None]
 

@@ -4,20 +4,11 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { useAccount } from "./account-provider";
-import { LoginForm } from "./login-form";
 
-/** The login form, or your own page once you are logged in. */
+/** Your own page. NeedsLogin makes sure that there is a user. */
 export function Profile() {
   const { user, leave } = useAccount();
-  if (user === undefined) return <div className="min-h-[60dvh]" />; // still asking the server
-
-  if (user === null) {
-    return (
-      <div className="mx-auto min-h-[60dvh] max-w-[480px] px-6 py-12">
-        <LoginForm />
-      </div>
-    );
-  }
+  if (!user) return null;
 
   return (
     <div className="mx-auto min-h-[60dvh] max-w-[480px] px-6 py-12">
@@ -31,9 +22,13 @@ export function Profile() {
       </div>
 
       <div className="mt-6 divide-y divide-divider text-base">
-        <ProfileLink text="Trips" />
-        <ProfileLink text="Wishlists" />
-        <ProfileLink text={user.is_host ? "Switch to hosting" : "Become a host"} />
+        <ProfileLink href="/coming-soon" text="Trips" />
+        <ProfileLink href="/coming-soon" text="Wishlists" />
+        {user.is_host ? (
+          <ProfileLink href="/hosting" text="Switch to hosting" />
+        ) : (
+          <ProfileLink href="/become-a-host" text="Become a host" />
+        )}
         <button type="button" onClick={leave} className="w-full py-5 text-left underline">
           Log out
         </button>
@@ -42,9 +37,9 @@ export function Profile() {
   );
 }
 
-function ProfileLink({ text }: { text: string }) {
+function ProfileLink({ href, text }: { href: string; text: string }) {
   return (
-    <Link href="/coming-soon" className="flex items-center justify-between py-5">
+    <Link href={href} className="flex items-center justify-between py-5">
       {text}
       <ChevronRight size={20} aria-hidden="true" />
     </Link>

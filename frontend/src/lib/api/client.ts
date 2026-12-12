@@ -19,10 +19,14 @@ export async function getJson<T>(path: string): Promise<T> {
   return readAnswer<T>(response);
 }
 
-/** Send something to the API, such as a login form. */
-export async function postJson<T>(path: string, data: object = {}): Promise<T> {
+/** Send something to the API. POST adds something, PUT changes it and DELETE removes it. */
+export async function sendJson<T>(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  data: object = {},
+): Promise<T> {
   const response = await fetch(origin + path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });

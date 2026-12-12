@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.clock import as_utc, today
 from app.errors import AppError
-from app.models import BookedNight, Booking, Listing, Review, User
+from app.models import Amenity, BookedNight, Booking, Listing, Review, User
 from app.schemas.listings import (
     AmenityInfo,
     HostInfo,
@@ -56,7 +56,11 @@ def list_listings(session: Session, search: ListingSearch) -> ListingPage:
 
 def search_conditions(search: ListingSearch) -> list:
     """Turn the filters into SQL conditions. A home must match all of them."""
-    conditions = [Listing.deleted_at.is_(None), Listing.max_guests >= search.guests]
+    conditions = [
+        Listing.deleted_at.is_(None),
+        Listing.is_listed,
+        Listing.max_guests >= search.guests,
+    ]
     if search.location:
         # icontains ignores capital letters. autoescape makes a typed % an ordinary character.
         in_city = Listing.city.icontains(search.location, autoescape=True)
@@ -147,12 +151,12 @@ def is_highly_rated(rating: float | None, rating_count: int, min_reviews: int) -
 
 
 def find_listing(session: Session, listing_id: int, *options) -> Listing:
-    """Load one home, or answer 404 if it doesn't exist or its host deleted it.
+    """Load one home, or answer 404 if it doesn't exist or its host deleted or hid it.
 
     `options` say which related rows, such as photos, to load with it.
     """
     listing = session.get(Listing, listing_id, options=options)
-    if listing is None or listing.deleted_at:
+    if listing is None or listing.deleted_at or not listing.is_listed:
         raise AppError(404, "listing_not_found", "This home is no longer available.")
     return listing
 
@@ -223,6 +227,12 @@ def describe_host(session: Session, host: User) -> HostInfo:
         rating_count=rating_count,
         is_superhost=is_highly_rated(rating, rating_count, min_reviews=10),
     )
+
+
+def list_amenities(session: Session) -> list[AmenityInfo]:
+    """Every amenity a home can have, for the host's form and the search filters."""
+    amenities = session.scalars(select(Amenity).order_by(Amenity.id))
+    return [AmenityInfo(slug=a.slug, label=a.label) for a in amenities]
 
 
 def list_reviews(session: Session, listing_id: int, page: int, page_size: int) -> ReviewPage:

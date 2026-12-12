@@ -1,6 +1,10 @@
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
-from app.database import make_engine, make_write_session
+from app import dependencies
+from app.database import make_engine, make_write_session, read_session
+from app.main import app
 from app.models import Base, Listing, User
 
 
@@ -16,6 +20,20 @@ def engine(tmp_path):
 @pytest.fixture
 def write_session(engine):
     return make_write_session(engine)
+
+
+@pytest.fixture
+def client(engine, write_session):
+    """A browser that talks to our API, using the test database. It remembers cookies."""
+
+    def read():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[read_session] = read
+    app.dependency_overrides[dependencies.write_session] = lambda: write_session
+    yield TestClient(app)
+    app.dependency_overrides.clear()
 
 
 def make_home() -> Listing:

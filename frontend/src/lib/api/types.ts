@@ -86,3 +86,50 @@ export type Price = {
   service_fee: number;
   total_price: number;
 };
+
+/** Everything a host fills in about a home. */
+export type HomeForm = {
+  property_type: string;
+  room_type: string; // "entire_home" or "private_room"
+  city: string;
+  state: string;
+  lat: number;
+  lng: number;
+  max_guests: number;
+  bedrooms: number;
+  beds: number;
+  bathrooms: number;
+  amenities: string[]; // slugs, such as "wifi"
+  photos: string[]; // links. The first one is the cover
+  title: string;
+  description: string;
+  nightly_price: number;
+  cleaning_fee: number;
+  is_listed: boolean;
+};
+
+/** One of the host's own homes, in a list. */
+export type HostListing = {
+  id: number;
+  title: string;
+  property_type: string;
+  city: string;
+  state: string;
+  photo: string;
+  is_listed: boolean;
+};
+
+/** A booking, as the host sees it. */
+export type Reservation = {
+  id: number;
+  listing_title: string;
+  photo: string;
+  guest_name: string;
+  guest_count: number;
+  check_in: Day;
+  check_out: Day;
+  nights: number;
+  payout: number; // what the host earns
+  booked_at: string;
+  is_cancelled: boolean;
+};

@@ -14,7 +14,7 @@ export function AccountLinks() {
   return (
     <div className="flex items-center gap-3">
       <Link
-        href="/coming-soon"
+        href={user?.is_host ? "/hosting" : "/become-a-host"}
         className="hidden rounded-full px-3 py-[11px] font-medium hover:bg-surface lg:block"
       >
         {user?.is_host ? "Switch to hosting" : "Become a host"}

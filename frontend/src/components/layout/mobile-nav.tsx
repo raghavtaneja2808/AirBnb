@@ -1,16 +1,36 @@
 "use client";
 
-import { CircleUserRound, Heart, Luggage, Search } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarDays,
+  CircleUserRound,
+  Heart,
+  House,
+  Luggage,
+  MessageSquare,
+  Search,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "@/components/account/account-provider";
 
-const EXPLORE = { label: "Explore", href: "/", icon: Search };
-const WISHLISTS = { label: "Wishlists", href: "/coming-soon?page=wishlists", icon: Heart };
-const TRIPS = { label: "Trips", href: "/coming-soon?page=trips", icon: Luggage };
+type Item = { label: string; href: string; icon: LucideIcon };
+
+const EXPLORE: Item = { label: "Explore", href: "/", icon: Search };
+const WISHLISTS: Item = { label: "Wishlists", href: "/coming-soon?page=wishlists", icon: Heart };
+const TRIPS: Item = { label: "Trips", href: "/coming-soon?page=trips", icon: Luggage };
 // The profile page shows the login form to visitors who are logged out.
-const LOG_IN = { label: "Log in", href: "/profile", icon: CircleUserRound };
-const PROFILE = { label: "Profile", href: "/profile", icon: CircleUserRound };
+const LOG_IN: Item = { label: "Log in", href: "/profile", icon: CircleUserRound };
+const PROFILE: Item = { label: "Profile", href: "/profile", icon: CircleUserRound };
+
+const HOSTING: Item[] = [
+  { label: "Today", href: "/hosting", icon: CalendarCheck },
+  { label: "Calendar", href: "/hosting/calendar", icon: CalendarDays },
+  { label: "Listings", href: "/hosting/listings", icon: House },
+  { label: "Messages", href: "/hosting/messages", icon: MessageSquare },
+  PROFILE,
+];
 
 /** The bar at the bottom of the screen on phones. */
 export function MobileNav() {
@@ -24,10 +44,21 @@ export function MobileNav() {
     return <div className="hidden h-20 bg-surface sm:block lg:hidden" />;
   }
 
+  return <BottomBar items={items} />;
+}
+
+/** The same bar for hosts. */
+export function HostMobileNav() {
+  return <BottomBar items={HOSTING} />;
+}
+
+function BottomBar({ items }: { items: Item[] }) {
+  const pathname = usePathname();
+
   return (
     <nav
       aria-label="Mobile"
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-6 border-t border-divider bg-white pt-3 pb-[max(10px,env(safe-area-inset-bottom))] sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex justify-center gap-5 border-t border-divider bg-white pt-3 pb-[max(10px,env(safe-area-inset-bottom))] sm:hidden"
     >
       {items.map(({ label, href, icon: Icon }) => (
         <Link

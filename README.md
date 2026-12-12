@@ -68,8 +68,17 @@ no CORS setup and cookies stay first-party.
 - Passwords are saved as Argon2 hashes, so the database never holds the password itself.
 - Logging in creates a random token. The browser keeps it in an `HttpOnly` cookie, which JavaScript can't
   read, and the database keeps only a hash of it. Logging out deletes that row, so the token stops working.
-- One account can both travel and host.
+- One account can both travel and host. Publishing your first home makes you a host.
 - Left out of this demo: checking that an email is real, resetting a password, and limiting login attempts.
+
+### Hosting
+
+- "Add a home" asks one question per screen. An unfinished home stays in the browser as a draft.
+- The editor uses the same question components, so each one is written once.
+- A host can hide a home (unlist it) or remove it. Removing only marks the row as deleted, so past guests
+  keep their trips. A home with upcoming guests can't be removed.
+- The server checks the owner on every request. Someone else's home answers 404.
+- Photos are links, checked in the browser before they are added.
 
 ## Credits
 

@@ -6,5 +6,6 @@ type Photo = { src: string; width: number };
 export default function imageLoader({ src, width }: Photo): string {
   // Hosts may link photos from any site. Only Unsplash understands these resize options.
   if (!src.startsWith("https://images.unsplash.com/")) return src;
-  return `${src}?w=${width}&q=70&auto=format&fit=crop`;
+  const photo = src.split("?")[0]; // copied links often have options of their own
+  return `${photo}?w=${width}&q=70&auto=format&fit=crop`;
 }

@@ -1,7 +1,7 @@
 // Signing up, logging in and logging out. The backend answers with a cookie that keeps you logged
 // in. The browser saves it and sends it with every request, so we never touch it here.
 
-import { getJson, postJson } from "./client";
+import { getJson, sendJson } from "./client";
 import type { Account } from "./types";
 
 /** The person who is logged in, or null. */
@@ -10,17 +10,17 @@ export function getMe() {
 }
 
 export function checkEmail(email: string) {
-  return postJson<{ has_account: boolean }>("/api/auth/check-email", { email });
+  return sendJson<{ has_account: boolean }>("POST", "/api/auth/check-email", { email });
 }
 
 export function signUp(name: string, email: string, password: string) {
-  return postJson<Account>("/api/auth/signup", { name, email, password });
+  return sendJson<Account>("POST", "/api/auth/signup", { name, email, password });
 }
 
 export function logIn(email: string, password: string) {
-  return postJson<Account>("/api/auth/login", { email, password });
+  return sendJson<Account>("POST", "/api/auth/login", { email, password });
 }
 
 export function logOut() {
-  return postJson<null>("/api/auth/logout");
+  return sendJson<null>("POST", "/api/auth/logout");
 }
