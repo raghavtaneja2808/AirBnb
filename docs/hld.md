@@ -13,8 +13,8 @@ Stays is an Airbnb-style marketplace: guests search homes and book dates, and ho
 | Accounts: sign up, log in, log out, demo logins | Built |
 | Hosting: add, edit, hide and remove homes, dashboard, reservations | Built |
 | Booking: mock checkout, confirmation, My Trips, cancel | Built |
-| Filters: price, property type, amenities | Planned |
-| Wishlist hearts | Planned (the table exists) |
+| Filters: price, type of place, property type, amenities | Built |
+| Wishlist: hearts on homes, and a saved homes page | Built |
 | Live site on EC2 | Planned (the Docker setup exists) |
 | Messages, host calendar, experiences, services | "Coming soon" pages, which the assignment allows |
 

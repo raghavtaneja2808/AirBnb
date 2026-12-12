@@ -35,7 +35,7 @@ Interactive docs are at `/api/docs`. Money is in paise, and stay dates look like
 | `POST /api/auth/check-email` | Does this email have an account | No |
 | `POST /api/auth/signup`, `/login`, `/logout` | Create an account, start or end a login | No |
 | `GET /api/auth/me` | The logged-in user, or null | No |
-| `GET /api/listings` | Search. Takes `location`, `category`, `guests`, `check_in`, `check_out`, `page`, `page_size` | No |
+| `GET /api/listings` | Search. Takes `location`, `category`, `guests`, `check_in`, `check_out`, `page`, `page_size`, and the filters below | No |
 | `GET /api/listings/{id}` | Everything about one home | No |
 | `GET /api/listings/{id}/reviews` | Reviews, page by page | No |
 | `GET /api/listings/{id}/booked-nights` | Nights the calendar must block | No |
@@ -44,6 +44,7 @@ Interactive docs are at `/api/docs`. Money is in paise, and stay dates look like
 | `POST /api/bookings` | Book a home | Yes |
 | `GET /api/bookings`, `GET /api/bookings/{id}` | My Trips, and one trip | Yes |
 | `POST /api/bookings/{id}/cancel` | Cancel before check-in day | Yes |
+| `GET /api/wishlist`, `PUT` and `DELETE /api/wishlist/{listing_id}` | Saved homes; save one, or take the heart away | Yes |
 | `GET`, `POST /api/host/listings` | My homes, and add one | Yes |
 | `GET`, `PUT`, `DELETE /api/host/listings/{id}` | Read, change or remove my home | Yes |
 | `GET /api/host/reservations` | Bookings of my homes | Yes |
@@ -115,9 +116,9 @@ Without dates, each card shows the price of that home's next free weekend. One q
 | Unfinished home | The browser's storage | Closing the tab doesn't lose it |
 | Open menus, typed text | `useState` | Nobody else needs it |
 
-## Planned: filters
+## Filters
 
-`GET /api/listings` gets five more optional parameters. A home must match all of them.
+`GET /api/listings` takes five more optional parameters. A home must match all of them.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -126,9 +127,13 @@ Without dates, each card shows the price of that home's next free weekend. One q
 | `property_type` | Can be repeated. Any of them is enough |
 | `amenities` | Can be repeated. The home must have all of them |
 
-The website keeps the filters in the URL next to the search. The pop-up's button shows how many homes match, using `total` from the same address.
+Each filter becomes one more SQL condition. Each chosen amenity adds its own "this home is in the list of homes with that amenity" condition, which is how a home must have all of them.
 
-## Planned: wishlist
+The website keeps the filters in the URL next to the search, so a refresh, a shared link or the next page keeps them. Changing a filter goes back to page 1. Values in the URL that make no sense are ignored.
+
+The pop-up keeps unsaved choices in React state. Its button shows how many homes match by asking the same address with `page_size=1` and reading `total`.
+
+## Wishlist
 
 | Address | What it does |
 | --- | --- |
@@ -136,8 +141,10 @@ The website keeps the filters in the URL next to the search. The pop-up's button
 | `PUT /api/wishlist/{listing_id}` | Save a home. Saving twice is fine |
 | `DELETE /api/wishlist/{listing_id}` | Take the heart away |
 
-The heart turns red immediately. If the server refuses, it turns back and a message appears. A visitor who isn't logged in gets the login pop-up.
+Each heart is one row in `wishlist_items`. A home that its host hid or removed stays saved, but isn't shown.
+
+In the browser, one TanStack Query entry holds the saved homes and every heart reads from it, so a page with 50 cards asks the server once. The heart turns red immediately. If the server refuses, it turns back and a message appears. A visitor who isn't logged in gets the login pop-up.
 
 ## Tests
 
-The backend has 112 tests. They cover two guests booking at the same moment, same-day turnover, cancel and rebook, price changes, and who may see what. The website has 11 tests for dates and search.
+The backend has 140 tests. They cover two guests booking at the same moment, same-day turnover, cancel and rebook, price changes, filters, the wishlist, and who may see what. The website has 18 tests for dates, search and filters.

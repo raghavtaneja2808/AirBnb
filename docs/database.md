@@ -164,7 +164,7 @@ An index is a sorted list that lets SQLite jump to the right rows. Every primary
 | `reviews (listing_id, created_at)` | Newest reviews of a home |
 | `login_sessions (user_id)` | All logins of one person |
 
-The main search still reads every listing. With 52 homes that costs nothing, and it is the first thing to index when there are thousands.
+The main search still reads every listing. With about 50 homes that costs nothing, and it is the first thing to index when there are thousands.
 
 ## How SQLite is set up
 

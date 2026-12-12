@@ -9,7 +9,8 @@ A full-stack demo of an Airbnb-style marketplace: search homes, book dates and h
 
 - **Browse and search.** Homes in a grid with photos, price and rating. Search by place, dates and guests,
   with infinite scroll on the home page and numbered pages in search results.
-- **Filter.** Narrow a search by nightly price, type of place and amenities.
+- **Filter.** Narrow a search by nightly price, type of place, property type and amenities. The button
+  shows how many homes match before you apply.
 - **Open a home.** Photo gallery, description, amenities, host, map, reviews, a calendar of free nights
   and the full price of the chosen dates.
 - **Book.** Pick dates and guests, check the summary, pay with a mock checkout and get a confirmation.
@@ -86,8 +87,9 @@ cd backend && uv run ruff check . && uv run ruff format --check . && uv run pyte
 cd frontend && npm run typecheck && npm run lint && npm test
 ```
 
-The backend has 112 tests: two guests booking at the same moment, same-day turnover, cancel and rebook,
-price changes, and who may see what. The website has 11 tests for dates and search, and runs them in
+The backend has 140 tests: two guests booking at the same moment, same-day turnover, cancel and rebook,
+price changes, filters, the wishlist, and who may see what. The website has 18 tests for dates, search
+and filters, and runs them in
 two time zones.
 
 ## Architecture
