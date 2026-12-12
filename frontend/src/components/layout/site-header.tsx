@@ -10,19 +10,15 @@ import { SearchSheet } from "@/components/search/search-sheet";
 import { parseSearch } from "@/lib/search";
 import { Logo } from "./logo";
 import { MainMenu } from "./main-menu";
-
-const TABS = [
-  { label: "Homes", icon: "🏡", href: "/" },
-  { label: "Experiences", icon: "🎈", href: "/coming-soon" },
-  { label: "Services", icon: "🛎️", href: "/coming-soon" },
-];
+import { TabChips, Tabs } from "./tabs";
 
 /**
- * Tall at the top of the home page, with tabs and the large search bar. Everywhere else it is
+ * Tall at the top of "All" and "Homes", with tabs and the large search bar. Everywhere else it is
  * short, with a small search button that opens the large bar.
  */
 export function SiteHeader() {
-  const isHome = usePathname() === "/";
+  const pathname = usePathname();
+  const hasTabs = pathname === "/" || pathname === "/homes";
   const params = useSearchParams();
   const search = parseSearch(new URLSearchParams(params));
   const [isScrolled, setIsScrolled] = useState(false);
@@ -55,13 +51,13 @@ export function SiteHeader() {
     return () => observer.disconnect();
   }, []);
 
-  const restsTall = isHome && !isScrolled;
+  const restsTall = hasTabs && !isScrolled;
   const isTall = restsTall || openField !== null;
 
   return (
     // This box keeps its height while the fixed header inside it grows and shrinks,
     // so the page below never jumps.
-    <div className={isHome ? "h-[140px] sm:h-[201px]" : "h-20 sm:h-[97px]"}>
+    <div className={hasTabs ? "h-[140px] sm:h-[201px]" : "h-20 sm:h-[97px]"}>
       <div
         onClick={() => setOpenField(null)}
         className={`fixed inset-0 z-30 hidden transition-opacity duration-150 sm:block ${
@@ -97,11 +93,11 @@ export function SiteHeader() {
         {/* The tabs slide up and out of view when the header shrinks. */}
         <div
           inert={!isTall}
-          className={`absolute top-0 left-1/2 flex h-24 -translate-x-1/2 items-center [transition:translate_450ms_var(--ease-spring),opacity_175ms_linear] ${
+          className={`absolute top-0 left-1/2 flex h-24 w-max -translate-x-1/2 items-center [transition:translate_450ms_var(--ease-spring),opacity_175ms_linear] ${
             isTall ? "" : "-translate-y-[87px] opacity-0"
           }`}
         >
-          <Tabs className="gap-7 lg:gap-9" />
+          <Tabs />
         </div>
 
         {/* One white shape that grows from the small bar into the large one. */}
@@ -132,40 +128,8 @@ export function SiteHeader() {
         <div className="fixed inset-x-0 top-0 z-40 bg-white px-6 pt-3 pb-3">
           <SearchSheet key={params.toString()} initial={search} />
         </div>
-        {isHome && <Tabs className="no-scrollbar gap-2.5 overflow-x-auto px-6 pt-[86px] pb-3" chips />}
+        {hasTabs && <TabChips />}
       </div>
     </div>
-  );
-}
-
-/** Underlined tabs on larger screens, raised chips on phones. */
-function Tabs({ className, chips = false }: { className: string; chips?: boolean }) {
-  const style = chips
-    ? "shrink-0 gap-1.5 rounded-full px-4 py-2 shadow-chip aria-[current]:shadow-chip-pressed"
-    : "gap-2.5 border-b-[3px] border-transparent pt-2 pb-1.5 text-muted hover:text-ink aria-[current]:border-ink aria-[current]:text-ink";
-
-  return (
-    <nav className={`flex items-center ${className}`} aria-label="Main">
-      {TABS.map((tab, index) => (
-        <Link
-          key={tab.label}
-          href={tab.href}
-          aria-current={index === 0 ? "page" : undefined}
-          className={`group flex items-center font-medium ${style}`}
-        >
-          <span
-            aria-hidden="true"
-            className={
-              chips
-                ? "text-lg leading-5"
-                : "text-[34px] leading-10 transition-transform group-hover:scale-110"
-            }
-          >
-            {tab.icon}
-          </span>
-          {tab.label}
-        </Link>
-      ))}
-    </nav>
   );
 }

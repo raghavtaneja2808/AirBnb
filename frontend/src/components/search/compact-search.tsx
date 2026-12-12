@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import Image from "next/image";
 import type { Ref } from "react";
 import { formatStay } from "@/lib/dates";
 import { describeGuests, type Search as SearchValues } from "@/lib/search";
@@ -32,9 +33,7 @@ export function CompactSearch({ ref, search, isVisible, onOpen }: Props) {
           : "opacity-0 [transition:opacity_75ms_linear]"
       }`}
     >
-      <span className="text-2xl leading-8" aria-hidden="true">
-        🏡
-      </span>
+      <Image src="/icons/homes.svg" alt="" width={32} height={32} unoptimized />
       {fields.map(({ name, text }, index) => (
         <button
           key={name}

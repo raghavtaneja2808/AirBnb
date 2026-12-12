@@ -6,14 +6,19 @@ import { getListingsInBrowser, type ListingPage } from "@/lib/api/listings";
 import { CardSkeleton } from "./card-skeleton";
 import { ListingCard } from "./listing-card";
 
-type Props = { firstPage: ListingPage; category?: string; pageSize: number };
+type Props = {
+  title: string;
+  firstPage: ListingPage;
+  pageSize: number;
+  /** True when the grid is at the top of the page, so its first photos should load at once. */
+  eager?: boolean;
+};
 
 /** Page 1 arrives with the HTML. Later pages load as the visitor nears the end. */
-export function InfiniteListingGrid({ firstPage, category, pageSize }: Props) {
+export function InfiniteListingGrid({ title, firstPage, pageSize, eager = false }: Props) {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isError } = useInfiniteQuery({
-    queryKey: ["listings", { category, pageSize }],
-    queryFn: ({ pageParam }) =>
-      getListingsInBrowser({ category, page: pageParam, page_size: pageSize }),
+    queryKey: ["listings", { pageSize }],
+    queryFn: ({ pageParam }) => getListingsInBrowser({ page: pageParam, page_size: pageSize }),
     initialPageParam: 1,
     initialData: { pages: [firstPage], pageParams: [1] },
     getNextPageParam: (last) => (last.page < last.pages ? last.page + 1 : undefined),
@@ -37,11 +42,12 @@ export function InfiniteListingGrid({ firstPage, category, pageSize }: Props) {
   const listings = data.pages.flatMap((page) => page.items);
 
   return (
-    <>
+    <section className="page-x pt-8">
+      <h2 className="mb-4 text-lg leading-6 font-medium sm:text-[22px] sm:leading-[26px]">{title}</h2>
       <ul className="card-columns grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-x-3 gap-y-6">
-        {listings.map((listing) => (
+        {listings.map((listing, index) => (
           <li key={listing.id}>
-            <ListingCard listing={listing} />
+            <ListingCard listing={listing} eager={eager && index < 7} />
           </li>
         ))}
         {isFetchingNextPage &&
@@ -60,6 +66,6 @@ export function InfiniteListingGrid({ firstPage, category, pageSize }: Props) {
           </button>
         </p>
       )}
-    </>
+    </section>
   );
 }

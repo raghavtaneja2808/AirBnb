@@ -49,7 +49,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/s">) {
             Try changing your dates, number of guests or destination.
           </p>
           <Link
-            href="/"
+            href="/homes"
             className="mt-6 inline-block rounded-lg border border-ink px-6 py-3 font-medium hover:bg-surface"
           >
             See all homes

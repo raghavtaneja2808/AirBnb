@@ -35,6 +35,19 @@
     1
   );
 
+  /* The tab icons grow slightly too big as they appear, then settle. */
+  --animate-pop-in: pop-in 400ms ease-out backwards;
+  @keyframes pop-in {
+    from {
+      scale: 0.3;
+      opacity: 0;
+    }
+    60% {
+      scale: 1.15;
+      opacity: 1;
+    }
+  }
+
   --breakpoint-*: initial;
   --breakpoint-sm: 744px;
   --breakpoint-md: 950px;
@@ -72,6 +85,8 @@
   ::after {
     transition-duration: 1ms !important;
     transition-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
