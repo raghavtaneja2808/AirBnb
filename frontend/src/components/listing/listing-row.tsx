@@ -8,7 +8,7 @@ import { ListingCard } from "./listing-card";
 type Props = { title: string; listings: ListingCardData[]; eager?: boolean };
 
 /** One titled row of cards that scrolls sideways, such as "Popular homes in Goa". */
-export function ListingRow({ title, listings, eager }: Props) {
+export function ListingRow({ title, listings, eager = false }: Props) {
   const row = useRef<HTMLUListElement>(null);
 
   function scroll(direction: number) {
@@ -33,9 +33,9 @@ export function ListingRow({ title, listings, eager }: Props) {
         ref={row}
         className="page-x no-scrollbar card-columns mt-4 grid snap-x scroll-px-6 auto-cols-[calc((100%-(var(--columns)-1)*12px)/var(--columns))] grid-flow-col gap-3 overflow-x-auto sm:scroll-px-8 lg:scroll-px-12"
       >
-        {listings.map((listing) => (
+        {listings.map((listing, index) => (
           <li key={listing.id} className="snap-start">
-            <ListingCard listing={listing} eager={eager} layout="row" />
+            <ListingCard listing={listing} eager={eager && index < 7} layout="row" />
           </li>
         ))}
       </ul>

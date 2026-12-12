@@ -20,7 +20,7 @@ export default async function HomePage() {
           key={ROW_CITIES[index]}
           title={`Popular homes in ${ROW_CITIES[index]}`}
           listings={row.items}
-          eager={index === 0}
+          eager={index < 2}
         />
       ))}
       <InfiniteListingGrid title="More homes to explore" firstPage={firstPage} pageSize={PAGE_SIZE} />

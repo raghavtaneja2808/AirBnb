@@ -3,7 +3,7 @@
 import { CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { CompactSearch } from "@/components/search/compact-search";
 import { SearchBar, type SearchField } from "@/components/search/search-bar";
 import { SearchSheet } from "@/components/search/search-sheet";
@@ -13,12 +13,28 @@ import { MainMenu } from "./main-menu";
 import { TabChips, Tabs } from "./tabs";
 
 /**
- * Tall at the top of "All" and "Homes", with tabs and the large search bar. Everywhere else it is
- * short, with a small search button that opens the large bar.
+ * Keeps room for the header, which floats above the page. The room never changes size while the
+ * header grows and shrinks, so the page below doesn't jump.
  */
 export function SiteHeader() {
   const pathname = usePathname();
   const hasTabs = pathname === "/" || pathname === "/homes";
+
+  return (
+    <div className={hasTabs ? "h-[140px] sm:h-[201px]" : "h-20 sm:h-[97px]"}>
+      {/* The header reads the search in the URL, which isn't known yet for pages built in advance. */}
+      <Suspense>
+        <Header hasTabs={hasTabs} />
+      </Suspense>
+    </div>
+  );
+}
+
+/**
+ * Tall at the top of "All" and "Homes", with tabs and the large search bar. Everywhere else it is
+ * short, with a small search button that opens the large bar.
+ */
+function Header({ hasTabs }: { hasTabs: boolean }) {
   const params = useSearchParams();
   const search = parseSearch(new URLSearchParams(params));
   const [isScrolled, setIsScrolled] = useState(false);
@@ -55,9 +71,7 @@ export function SiteHeader() {
   const isTall = restsTall || openField !== null;
 
   return (
-    // This box keeps its height while the fixed header inside it grows and shrinks,
-    // so the page below never jumps.
-    <div className={hasTabs ? "h-[140px] sm:h-[201px]" : "h-20 sm:h-[97px]"}>
+    <>
       <div
         onClick={() => setOpenField(null)}
         className={`fixed inset-0 z-30 hidden transition-opacity duration-150 sm:block ${
@@ -130,6 +144,6 @@ export function SiteHeader() {
         </div>
         {hasTabs && <TabChips />}
       </div>
-    </div>
+    </>
   );
 }
