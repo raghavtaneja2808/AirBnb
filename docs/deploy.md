@@ -9,7 +9,7 @@ The live demo runs in two places:
   x86_64, 2 GB of memory, shared with other apps). The server runs the image that GitHub Actions built,
   so it never builds anything itself.
 
-The live site is at https://frontend-rose-eight-50.vercel.app. The API on the server runs the image of
+The live site is at https://staysbnb.vercel.app. The API on the server runs the image of
 commit `9a31a23`; the backend hasn't changed since, so newer images hold the same API.
 
 Everything here was done on the real server, except the step marked **(untested)**.
@@ -121,7 +121,7 @@ A timeout here means the port is still closed. The API speaks plain HTTP, so `ht
 Check through the website's own address:
 
 ```bash
-curl -s https://frontend-rose-eight-50.vercel.app/api/health   # the API's answer, passed on by Vercel
+curl -s https://staysbnb.vercel.app/api/health   # the API's answer, passed on by Vercel
 ```
 
 Then open the site, choose **Try as a guest**, book a stay and find it in My Trips.

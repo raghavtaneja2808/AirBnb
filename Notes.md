@@ -1,6 +1,6 @@
 # Assumptions, mocked data and notes
 
-Live demo: https://frontend-rose-eight-50.vercel.app
+Live demo: https://staysbnb.vercel.app
 
 ## Assumptions
 

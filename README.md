@@ -2,7 +2,7 @@
 
 A full-stack demo of an Airbnb-style marketplace: search homes, book dates and host your own listings.
 
-**Live demo:** [https://frontend-rose-eight-50.vercel.app](https://staysbnb.vercel.app). Open the login pop-up and choose
+**Live demo:** https://staysbnb.vercel.app. Open the login pop-up and choose
 **Try as a guest** or **Try as a host**, or sign up with any email.
 
 > This is a demo project and is not affiliated with Airbnb. It follows Airbnb's layout and interaction
