@@ -319,11 +319,11 @@ The design fits a demo with modest traffic on one server.
 On the server:
 
 ```bash
-# Start a version of the API (to update, remove the old container first: docker rm -f stays-backend)
+# Start the API: this is the version running now (to update, first: docker rm -f stays-backend)
 sudo docker run -d --name stays-backend --restart unless-stopped -p 8080:8000 \
   -e DATABASE_URL=sqlite:////data/app.db -e SECURE_COOKIES=true \
   -v stays_database:/data --memory 384m \
-  ghcr.io/<github-user>/stays-backend:<sha>
+  ghcr.io/raghavtaneja2808/stays-backend:9a31a230df2cbe1351c738629131fa447801e5f3
 
 # Add the sample data (only fills an empty database)
 sudo docker exec stays-backend python -m app.seed.run

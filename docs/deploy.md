@@ -9,10 +9,14 @@ The live demo runs in two places:
   x86_64, 2 GB of memory, shared with other apps). The server runs the image that GitHub Actions built,
   so it never builds anything itself.
 
-Steps marked **(untested)** were written from the tools' documentation but not tried on the real server.
+The live site is at https://frontend-rose-eight-50.vercel.app. The API on the server runs the image of
+commit `9a31a23`; the backend hasn't changed since, so newer images hold the same API.
 
-Words in `<angle brackets>` are yours to fill in: `<github-user>` is your GitHub user name in lowercase,
-`<sha>` is a full 40-character commit SHA, and `<server-ip>` is the EC2 server's public IP address.
+Everything here was done on the real server, except the step marked **(untested)**.
+
+In the commands, `<sha>` is the full 40-character commit id of the version you want, and `<server-ip>`
+is the server's public IP. The IP is left out of this public repo on purpose; Vercel's `API_ORIGIN`
+setting is the only place that needs it.
 
 ## How it fits together
 
@@ -28,7 +32,7 @@ there is no CORS setup and the login cookie belongs to the website's own address
 |---|---|
 | Website | A Vercel project with the root directory `frontend` |
 | `API_ORIGIN` | A Vercel environment variable: where the website finds the API |
-| API image | `ghcr.io/<github-user>/stays-backend:<sha>`, built by GitHub Actions |
+| API image | `ghcr.io/raghavtaneja2808/stays-backend:<sha>`, built by GitHub Actions |
 | API container | `stays-backend` on the EC2 server, port 8080 on the server to 8000 in the container |
 | Database | `/data/app.db` inside the container, on the volume `stays_database` |
 | Backups | `~/stays-backups` on the server, and a copy somewhere else |
@@ -69,8 +73,7 @@ sudo docker run -d --name stays-backend --restart unless-stopped \
   -e DATABASE_URL=sqlite:////data/app.db \
   -e SECURE_COOKIES=true \
   -v stays_database:/data --memory 384m \
-  --log-opt max-size=10m --log-opt max-file=3 \
-  ghcr.io/<github-user>/stays-backend:<sha>
+  ghcr.io/raghavtaneja2808/stays-backend:9a31a230df2cbe1351c738629131fa447801e5f3
 ```
 
 What each part does:
@@ -83,7 +86,9 @@ What each part does:
 | `-e SECURE_COOKIES=true` | The login cookie is only sent over HTTPS. Visitors use Vercel's HTTPS address |
 | `-v stays_database:/data` | The database lives on a volume, so it survives new versions of the container |
 | `--memory 384m` | The API can't take memory the other apps need |
-| `--log-opt ...` | Keep at most three log files of 10 MB |
+
+Docker keeps a container's logs without limit by default. At the next update, add
+`--log-opt max-size=10m --log-opt max-file=3` to the command to cap them at 30 MB.
 
 Add the sample data, which only fills an empty database, then check:
 
@@ -116,7 +121,7 @@ A timeout here means the port is still closed. The API speaks plain HTTP, so `ht
 Check through the website's own address:
 
 ```bash
-curl -s https://<your-vercel-address>/api/health  # the API's answer, passed on by Vercel
+curl -s https://frontend-rose-eight-50.vercel.app/api/health   # the API's answer, passed on by Vercel
 ```
 
 Then open the site, choose **Try as a guest**, book a stay and find it in My Trips.
@@ -132,7 +137,7 @@ can't reach the API: check the port rule, the IP and `API_ORIGIN`, in that order
 back up the database (section 6), then:
 
 ```bash
-sudo docker pull ghcr.io/<github-user>/stays-backend:<new-sha>
+sudo docker pull ghcr.io/raghavtaneja2808/stays-backend:<new-sha>
 sudo docker rm -f stays-backend
 # then the docker run command from section 2, with <new-sha>
 ```
@@ -147,8 +152,8 @@ sample data (section 5), or the API will fail on that table.
 a rollback:
 
 ```bash
-sudo docker image ls 'ghcr.io/<github-user>/stays-*'
-sudo docker image rm ghcr.io/<github-user>/stays-backend:<old-sha>
+sudo docker image ls 'ghcr.io/raghavtaneja2808/stays-*'
+sudo docker image rm ghcr.io/raghavtaneja2808/stays-backend:<old-sha>
 ```
 
 Don't run `docker system prune` or `docker image prune -a` on a shared server: they also remove what the
@@ -185,7 +190,7 @@ python3 -c "import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); print(c.execu
 Keep a copy off the server too, for example from your own computer:
 
 ```bash
-scp <server>:stays-backups/<file>.db .
+scp ubuntu@<server-ip>:stays-backups/<file>.db .
 ```
 
 **Restore (untested).** Stop the API, copy the backup over the database with a one-off container that
@@ -194,7 +199,7 @@ uses the same image and volume, then start the API again.
 ```bash
 sudo docker stop stays-backend
 sudo docker run --rm -v stays_database:/data -v "$HOME/stays-backups:/backups:ro" \
-  --entrypoint sh ghcr.io/<github-user>/stays-backend:<sha> \
+  --entrypoint sh ghcr.io/raghavtaneja2808/stays-backend:<sha> \
   -c 'cp /backups/<file>.db /data/app.db && rm -f /data/app.db-wal /data/app.db-shm'
 sudo docker start stays-backend
 ```
@@ -227,7 +232,7 @@ sudo docker rm -f stays-backend
 # then the docker run command from section 2, with <previous-sha>
 ```
 
-On Vercel, open **Deployments**, pick the previous one and choose **Promote to Production**.
+For the website, open **Deployments** on Vercel and promote the previous deployment back to production.
 
 ## 9. Known limits of this setup
 
@@ -252,11 +257,11 @@ network, WebSockets included. This was tested on a test machine through `http://
 publish it, put a reverse proxy with HTTPS in front of that port.
 
 ```bash
-git clone https://github.com/<github-user>/<repo>.git ~/stays
+git clone https://github.com/raghavtaneja2808/AirBnb.git ~/stays
 cd ~/stays
 git checkout <sha>                # the same commit as the images, so compose.yaml matches them
 cat > .env <<'EOF'
-IMAGE_PREFIX=ghcr.io/<github-user>/stays
+IMAGE_PREFIX=ghcr.io/raghavtaneja2808/stays
 TAG=<sha>
 EOF
 sudo docker compose pull
