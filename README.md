@@ -2,6 +2,9 @@
 
 A full-stack demo of an Airbnb-style marketplace: search homes, book dates and host your own listings.
 
+**Live demo:** https://frontend-rose-eight-50.vercel.app. Open the login pop-up and choose
+**Try as a guest** or **Try as a host**, or sign up with any email.
+
 > This is a demo project and is not affiliated with Airbnb. It follows Airbnb's layout and interaction
 > patterns but uses its own name and logo, so that nobody mistakes the login page for the real site.
 
@@ -20,6 +23,8 @@ A full-stack demo of an Airbnb-style marketplace: search homes, book dates and h
 - **Messages.** Guests and hosts chat live. Phone numbers and emails stay hidden until a booking exists.
 - **Host.** Add a home step by step, edit it, hide it or remove it, and see the reservations of your homes.
 - **Accounts.** Sign up, log in and log out, or use a demo login as a guest or as a host.
+- **Welcome.** New visitors see once that prices include all fees, and a later visit invites them to
+  log in, as on Airbnb.
 
 ## Tech stack
 
@@ -28,7 +33,8 @@ A full-stack demo of an Airbnb-style marketplace: search homes, book dates and h
 | Frontend | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, TanStack Query |
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2.0, Pydantic |
 | Database | SQLite |
-| Hosting | Docker Compose on one EC2 server, behind a Cloudflare Tunnel |
+| Hosting | Website on Vercel. API and SQLite in a Docker container on one AWS EC2 server |
+| Checks and builds | GitHub Actions: tests every push, then builds the Docker images |
 
 ## Run it locally
 
@@ -102,11 +108,12 @@ The full design is in three short documents:
 - [Database design](docs/database.md): every table, column, rule and index
 
 ```
-Browser --HTTPS--> Cloudflare --tunnel--> Next.js --/api/*--> FastAPI --> SQLite file
+Browser --HTTPS--> Next.js on Vercel --/api/*--> FastAPI in Docker on EC2 --> SQLite file
 ```
 
 The browser sees a single address, because Next.js forwards `/api/*` to FastAPI. That means there is
-no CORS setup and cookies stay first-party.
+no CORS setup and cookies stay first-party. On your own machine the same two programs run on ports 3000
+and 8000.
 
 | Part | Job | Never does |
 |---|---|---|
@@ -142,6 +149,9 @@ In the backend every request takes the same three steps: a router in `routers/` 
 - Until the guest has a booking of that home, phone numbers and emails are replaced before the message
   is saved, as Airbnb does. The original text is never stored.
 - If the connection drops, the browser reconnects by itself and reloads the inbox.
+- On the hosted demo, Vercel doesn't pass WebSockets on to the API, so a new message appears when you
+  open the conversation or reload. Live delivery works when you run the site yourself, locally or with
+  Docker Compose.
 
 ### Hosting
 
@@ -278,6 +288,8 @@ The design fits a demo with modest traffic on one server.
 - **One writer at a time:** SQLite lets one request write at a time. Others wait up to 5 seconds.
 - **Sample dates move with time:** the seed places past and upcoming stays around the day it runs.
   Reset the sample data to bring them back around today.
+- **Hosted demo:** the hop from Vercel to the API is plain HTTP, and the API's port is open to the
+  internet. Fine for sample accounts, not for real users. Details in [docs/deploy.md](docs/deploy.md).
 
 ## What I would do next
 
@@ -286,40 +298,47 @@ The design fits a demo with modest traffic on one server.
 - Let a guest review a stay after checkout. The `reviews` table already allows one review per booking.
 - Add browser tests of the main flows (search, book, cancel, host) with Playwright.
 - Let hosts upload photos to S3, and keep only links in the database.
-- Back up the database to S3 every night, and deploy automatically after the images are built.
+- Put the API behind HTTPS with its own domain, or run the website on the same server with Docker
+  Compose, so every hop is encrypted and chat is live on the hosted site too.
+- Back up the database to S3 every night, and deploy the API automatically after its image is built.
 - If traffic grows: move to PostgreSQL for many writers, and add indexes for city and price, then a
   search engine.
 
 ## Deploying
 
-The site is set up to run on one small Linux server:
-
-- **Docker Compose** runs two containers: the Next.js website (at most 512 MB of memory) and FastAPI
-  (at most 384 MB). The website listens only on `127.0.0.1:8080`, so it can't be reached from outside.
-- **Cloudflare Tunnel** (`cloudflared` on the same server) brings visitors from the public address to
-  `127.0.0.1:8080` over HTTPS. No port is opened on the server.
+- **Website on Vercel.** The project's root directory is `frontend`, and the environment variable
+  `API_ORIGIN` tells it where the API is. Vercel builds the site again on every push to `main`.
+- **API on AWS EC2.** One Docker container runs the API image, with a memory limit of 384 MB, next to
+  other apps on a 2 GB server. Port 8080 on the server goes to the API.
 - **GitHub Actions** ([build.yml](.github/workflows/build.yml)) tests every push to `main`, then builds
-  both images and pushes them to GitHub's container registry, tagged with the commit SHA. The server
-  only pulls them, so it never builds Next.js itself. Deploying is a manual step on the server.
-- **The SQLite file** lives on the Docker volume `stays_database`, so it survives restarts and new versions.
+  the images and pushes them to GitHub's container registry, tagged with the commit SHA. The server only
+  downloads them, so it never builds anything itself.
+- **The SQLite file** lives on the Docker volume `stays_database`, so accounts and bookings survive
+  restarts and new versions.
 
-On the server, in the folder with `compose.yaml` and `.env`:
+On the server:
 
 ```bash
-# Deploy a version: check out its commit and put its SHA in .env as TAG, then
-git fetch && git checkout <sha>
-docker compose pull && docker compose up -d --no-build
+# Start a version of the API (to update, remove the old container first: docker rm -f stays-backend)
+sudo docker run -d --name stays-backend --restart unless-stopped -p 8080:8000 \
+  -e DATABASE_URL=sqlite:////data/app.db -e SECURE_COOKIES=true \
+  -v stays_database:/data --memory 384m \
+  ghcr.io/<github-user>/stays-backend:<sha>
+
+# Add the sample data (only fills an empty database)
+sudo docker exec stays-backend python -m app.seed.run
 
 # Back up the database with SQLite's own backup, then copy it out of the container
-docker compose exec backend python -c "import sqlite3; sqlite3.connect('/data/app.db').backup(sqlite3.connect('/data/backup.db'))"
-docker compose cp backend:/data/backup.db ./stays-$(date +%F).db
-docker compose exec backend rm /data/backup.db
+sudo docker exec stays-backend python -c "import sqlite3; sqlite3.connect('/data/app.db').backup(sqlite3.connect('/data/backup.db'))"
+sudo docker cp stays-backend:/data/backup.db ./stays-$(date +%F).db
+sudo docker exec stays-backend rm /data/backup.db
 
 # Reset the demo data (deletes every account and booking made on the site)
-docker compose exec backend python -m app.seed.run --reset
+sudo docker exec stays-backend python -m app.seed.run --reset
 ```
 
-The full runbook, with first setup, restore and rollback, is in [docs/deploy.md](docs/deploy.md).
+The full runbook, with Vercel setup, restore, rollback, known limits, and how to run the whole site on
+one server with Docker Compose, is in [docs/deploy.md](docs/deploy.md).
 
 ## Credits
 

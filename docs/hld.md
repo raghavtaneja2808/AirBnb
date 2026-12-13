@@ -4,7 +4,7 @@ See also: [high-level design](hld.md) · [low-level design](lld.md) · [database
 
 ## Overview
 
-Stays is an Airbnb-style marketplace: guests search homes and book dates, and hosts list homes and see their reservations. It is one website, one API and one SQLite file, running on a single small server.
+Stays is an Airbnb-style marketplace: guests search homes and book dates, and hosts list homes and see their reservations. It is one website, one API and one SQLite file. The website runs on Vercel, and the API with its SQLite file runs in Docker on one small AWS EC2 server.
 
 | Feature | State |
 | --- | --- |
@@ -15,8 +15,9 @@ Stays is an Airbnb-style marketplace: guests search homes and book dates, and ho
 | Booking: mock checkout, confirmation, My Trips, cancel | Built |
 | Filters: price, type of place, property type, amenities | Built |
 | Wishlist: hearts on homes, and a saved homes page | Built |
-| Live site on EC2 | Planned (the Docker setup exists) |
 | Messages: live chat between guest and host, with contact details hidden before a booking | Built |
+| Welcome pop-ups for new visitors | Built |
+| Live site: website on Vercel, API on EC2 | Built |
 | Host calendar, experiences, services | "Coming soon" pages, which the assignment allows |
 
 Three goals shaped the design:
@@ -33,20 +34,18 @@ The browser talks to one address, Next.js serves the pages, and FastAPI owns eve
 flowchart TD
     browser["<b>Browser</b><br/>React pages"]
     outside["<b>Outside services</b><br/>Unsplash photos, OpenStreetMap tiles"]
-    cloudflare["<b>Cloudflare</b><br/>HTTPS, no open ports on our server"]
-    subgraph server["EC2 server, Docker Compose"]
-        next["<b>Next.js website</b> (max 512 MB)<br/>Builds the public pages, forwards /api"]
+    next["<b>Next.js website on Vercel</b><br/>Builds the public pages, forwards /api"]
+    subgraph server["AWS EC2 server, Docker"]
         api["<b>FastAPI</b> (max 384 MB)<br/>All the rules. The only part that touches the database"]
         db[("<b>SQLite file</b><br/>on a Docker volume")]
     end
     browser --> outside
-    browser -- HTTPS --> cloudflare
-    cloudflare -- "tunnel to 127.0.0.1:8080" --> next
-    next -- "HTTP, private Docker network" --> api
+    browser -- HTTPS --> next
+    next -- "HTTP, port 8080" --> api
     api -- "SQL, written by SQLAlchemy" --> db
 ```
 
-On a developer's machine the same two programs run without Docker or Cloudflare: Next.js on port 3000 and FastAPI on port 8000.
+On a developer's machine the same two programs run without Docker: Next.js on port 3000 and FastAPI on port 8000. `compose.yaml` can also run both on one server, with the website in front of the API on Docker's private network.
 
 ## What each part does
 
@@ -55,7 +54,8 @@ On a developer's machine the same two programs run without Docker or Cloudflare:
 | Next.js website | Shows pages, remembers what the visitor typed, forwards `/api/*` | Calculate a price or decide if dates are free |
 | FastAPI | Checks input, checks who is asking, applies the rules | Build HTML |
 | SQLite | Stores everything, refuses rows that break a rule | Run as a separate server: it is a file |
-| Cloudflare Tunnel | Brings visitors to the server over HTTPS | Store data |
+| Vercel | Builds the website on every push and serves it over HTTPS | Store data |
+| Docker on EC2 | Runs the API image that GitHub Actions built, with a memory limit | Build anything |
 
 ## What happens when someone opens a home
 
@@ -75,7 +75,8 @@ On a developer's machine the same two programs run without Docker or Cloudflare:
 | Login kept in our database, not in a JWT | Logging out really ends the login | One small lookup per request |
 | One account for travelling and hosting | This is how Airbnb works | None for this app |
 | Photos as links | No storage or resizing on a 2 GB server | Hosts can't upload files |
-| Cloudflare Tunnel | HTTPS without opening a port | We depend on Cloudflare |
+| Website on Vercel, API on EC2 | Vercel builds and serves Next.js for free, and the shared 2 GB server only runs the small API | The hop between them is plain HTTP for now, and Vercel doesn't pass WebSockets on, so chat on the hosted site needs a reload |
+| Images built by GitHub Actions | Building Next.js needs more memory than the shared server can spare | Each deploy waits for the build |
 | Chat: send with a normal request, receive over a WebSocket | Sending keeps the usual checks and errors, and new messages still arrive at once | Two ways of talking to the API |
 | Open chat connections kept in the API's memory | No extra server such as Redis | The API must run as one process |
 
@@ -86,6 +87,7 @@ On a developer's machine the same two programs run without Docker or Cloudflare:
 - Someone else's booking or home answers 404, so nobody can find out which ids exist.
 - The public page of a home shows a rounded location. The exact place appears only on the guest's trip.
 - In messages, phone numbers and emails are hidden until the guest has a booking of that home.
+- Known gap on the hosted demo: the hop from Vercel to the API is plain HTTP, and the API's port is open to the internet. The next step is HTTPS in front of the API.
 
 ## Limits and assumptions
 

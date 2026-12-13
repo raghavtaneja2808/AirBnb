@@ -159,6 +159,8 @@ A guest starts a conversation from a home's page or from a trip. There is one co
 4. **The website** adds the new message to the open conversation and refreshes the inbox. On another page it shows a "New message" pop-up message.
 5. **If the connection drops**, the browser tries again after 1, 2, 4 and up to 30 seconds, then reloads the inbox so nothing is missed.
 
+On the hosted demo the website runs on Vercel, whose forwarding doesn't carry WebSockets on to the API. There, sending still works, and new messages appear when the conversation is opened or the page reloads. Live delivery works wherever Next.js runs as its own server: locally, and with Docker Compose.
+
 Unread counts compare message ids with the last id each side has seen. Opening a conversation moves that mark forward.
 
 ### Hiding contact details
