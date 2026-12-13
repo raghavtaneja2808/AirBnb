@@ -1,5 +1,6 @@
 import { InfiniteListingGrid } from "@/components/listing/infinite-listing-grid";
 import { ListingRow } from "@/components/listing/listing-row";
+import { WelcomePopups } from "@/components/welcome/welcome-popups";
 import { getListings } from "@/lib/api/listings";
 
 const ROW_CITIES = ["Goa", "Manali", "Udaipur"];
@@ -28,6 +29,7 @@ export default async function HomePage() {
         );
       })}
       <InfiniteListingGrid title="More homes to explore" firstPage={firstPage} pageSize={PAGE_SIZE} />
+      <WelcomePopups />
     </>
   );
 }

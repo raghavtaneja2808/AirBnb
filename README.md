@@ -325,7 +325,7 @@ The full runbook, with first setup, restore and rollback, is in [docs/deploy.md]
 
 - **Font:** [Google Sans](https://fonts.google.com/specimen/Google+Sans), SIL Open Font License.
 - **Guest favourite laurels:** © Airbnb, loaded from their image server and not stored in this repo.
-- **3D icons (tabs, price tag):** our own models, rendered in Blender. The globe uses public-domain map data from
+- **3D icons (tabs, price tags, welcome house):** our own models, rendered in Blender. The globe uses public-domain map data from
   [Natural Earth](https://www.naturalearthdata.com).
 - **Photos:** [Unsplash](https://unsplash.com).
 - **Maps:** [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, drawn with

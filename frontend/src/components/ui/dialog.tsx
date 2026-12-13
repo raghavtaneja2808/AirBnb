@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from
 
 // Where the pop-up sits, and where it slides in from.
 const WINDOW =
-  "mx-auto mt-auto max-h-[90dvh] w-full max-w-none translate-y-full rounded-t-[32px] bg-white shadow-panel open:translate-y-0 sm:m-auto sm:w-[calc(100%-64px)] sm:translate-y-8 sm:rounded-[32px] starting:open:translate-y-full sm:starting:open:translate-y-8";
+  "mx-auto mt-auto max-h-[90dvh] w-full max-w-none translate-y-full rounded-t-[32px] shadow-panel open:translate-y-0 sm:m-auto sm:w-[calc(100%-64px)] sm:translate-y-8 sm:rounded-[32px] starting:open:translate-y-full sm:starting:open:translate-y-8";
 const SCREEN =
-  "m-0 h-dvh max-h-none w-full max-w-none translate-y-8 bg-white open:translate-y-0 starting:open:translate-y-8";
+  "m-0 h-dvh max-h-none w-full max-w-none translate-y-8 open:translate-y-0 starting:open:translate-y-8";
 
 type Props = {
   title: string;
@@ -22,6 +22,8 @@ type Props = {
   footer?: ReactNode;
   /** Show the title in the middle of the top bar, as Airbnb's Filters pop-up does. */
   showTitle?: boolean;
+  /** Tailwind classes for the background. White unless a pop-up needs a colour. */
+  background?: string;
 };
 
 /**
@@ -36,6 +38,7 @@ export function Dialog({
   size = "window",
   footer,
   showTitle = false,
+  background = "bg-white",
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Stays true until the closing animation ends, so the pop-up doesn't empty while it slides away.
@@ -45,7 +48,12 @@ export function Dialog({
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (isOpen && !element.open) element.showModal();
+    if (isOpen && !element.open) {
+      element.showModal();
+      // The browser focuses the close button. A pop-up that opens by itself can point at its
+      // heading instead, so the close button doesn't show a focus ring nobody asked for.
+      element.querySelector<HTMLElement>("[data-first-focus]")?.focus();
+    }
     if (!isOpen && element.open) element.close();
   }, [isOpen]);
 
@@ -73,7 +81,7 @@ export function Dialog({
       onTransitionEnd={(event) => {
         if (isOurOwn(event)) setIsShown(isOpen);
       }}
-      className={`opacity-0 transition-[translate,opacity,display,overlay] transition-discrete duration-300 ease-spring backdrop:bg-black/50 open:opacity-100 starting:open:opacity-0 ${shape}`}
+      className={`opacity-0 transition-[translate,opacity,display,overlay] transition-discrete duration-300 ease-spring backdrop:bg-black/50 open:opacity-100 starting:open:opacity-0 ${shape} ${background}`}
     >
       {(isOpen || isShown) && (
         <div className={`flex flex-col ${size === "screen" ? "h-dvh" : "max-h-[90dvh]"}`}>
